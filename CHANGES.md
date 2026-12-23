@@ -1,0 +1,7 @@
+# V2 (branch v2) against V1 (branch v1, tag v1.0)
+- AI Assist severity rule replaces the random repair/replace choice
+- Severity limit and borderline band on the Rules page
+- Guided capture (mcube Mobility) and photo forensics checks
+- Live video inspection with severity correction
+- Internal parts come from garage strip-down, never from photos
+Run `python3 build.py` to build dist/index.html, `node test.js` for the checks.

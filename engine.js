@@ -4,7 +4,7 @@ const H = 36e5, D = 24 * H, Y = 365 * D;
 const DEF = {
   stp: { life: 500000, health: 60000, motor: 75000 },
   fraudWarn: 35, fraudRefer: 60, aiConf: 0.85,
-  survey: 50000, ctl: 75, salvage: 20,
+  survey: 50000, ctl: 75, salvage: 20, sevMax: 0.4, sevBand: 0.05,
   contestYears: 3, suicideMonths: 12, suicideRefund: 80,
   pedMonths: 36, tpProp: 750000, motorSlaDays: 7,
   rules: { prop: true, nonpay: true, ped: true, los: true, contest: true, dep: true, pkg: true }
@@ -95,6 +95,38 @@ const SCN = {
     ['tpprop', 'Third-party property damage'], ['tpdeath', 'Third-party death (MACT)'], ['tpinj', 'Third-party injury (MACT)'], ['before', 'Loss before policy start']
   ]
 };
+
+/* ---------- AI Assist: damage segmentation + severity rule ----------
+   severity = damaged pixels / part pixels (0..1)
+   scratch -> repaint; shattered or broken -> replace; dent -> replace above the limit,
+   otherwise repair at rate x severity x 100, unless that costs more than the part. */
+const HIDDEN = ['rd', 'ab', 'ch', 'en'];           // not visible in photos: found when the garage strips the car
+const PART_PX = { ws: 61000, fb: 74000, hl: 21000, bn: 88000, fe: 43000, dr: 68900, rb: 71000, tl: 16000, sm: 9000, ty: 24000 };
+const SEV = { glass: [0.3, 0.8], minor: [0.08, 0.3], lowconf: [0.2, 0.6], major: [0.3, 0.8], zd: [0.25, 0.7], ctl: [0.62, 0.95], staged: [0.2, 0.6], before: [0.1, 0.3] };
+const SHOTS = ['Registration plate', 'Chassis number', 'Odometer', '45° front left', '45° front right', '45° rear left', '45° rear right', 'Front', 'Rear', 'Damage close-ups'];
+function damage(k, scn, q) {
+  const P = PARTS[k];
+  if (HIDDEN.includes(k)) return { type: 'Internal', src: 'strip' };
+  const [a, b] = SEV[scn] || [0.1, 0.5];
+  const sev = ['hl', 'tl', 'sm'].includes(k) ? 0.6 + q() * 0.4 : a + q() * (b - a);
+  const type = P.m === 'Glass' ? 'Shattered' : ['hl', 'tl', 'sm'].includes(k) ? 'Broken' : sev < 0.22 && q() < 0.7 ? 'Scratch' : 'Dent';
+  const partPx = Math.round(PART_PX[k] * (0.9 + q() * 0.2));
+  return { type, src: 'photo', partPx, dmgPx: Math.round(partPx * sev) };
+}
+const sevOf = x => x.src === 'photo' ? Math.min(1, x.dmgPx / x.partPx) : null;
+function assessPart(x, cfg) {
+  const s = sevOf(x), o = { ...x, sev: s, border: false };
+  const rep = why => Object.assign(o, { act: 'Replace', cost: x.price, lab: x.fit, why });
+  if (x.src === 'strip') return rep('Found at strip-down; garage estimate');
+  if (x.type === 'Shattered') return rep('Shattered glass is always replaced');
+  if (x.type === 'Broken') return rep('Broken part is always replaced');
+  if (x.type === 'Scratch') return Object.assign(o, { act: 'Repaint', cost: 0, lab: x.paint, why: 'Scratch is always repaired: repaint cost' });
+  o.border = !x.checked && Math.abs(s - cfg.sevMax) <= cfg.sevBand;
+  if (s > cfg.sevMax) return rep(`Severity ${s.toFixed(2)} above limit ${cfg.sevMax}`);
+  const cost = Math.round(x.rate * s * 100);
+  if (cost > x.price) return rep('Repair would cost more than the part');
+  return Object.assign(o, { act: 'Repair', cost: 0, lab: cost, why: `₹${x.rate} × ${s.toFixed(2)} × 100` });
+}
 
 function makeGen(seed, now) {
   const r = prng(seed);
@@ -205,10 +237,14 @@ function makeGen(seed, now) {
     };
     const set = { glass: ['ws'], minor: ['fb', 'hl'], lowconf: ['rb', 'tl', 'dr'], major: ['bn', 'fe', 'fb', 'hl', 'rd'], zd: ['fb', 'bn', 'hl', 'fe'],
       ctl: ['bn', 'rd', 'ab', 'dr', 'fe', 'fb', 'hl', 'ch', 'en'], staged: ['fb', 'hl', 'bn'], before: ['fb', 'sm'] }[s] || [];
+    const q = prng(seed * 31 + Math.round(idv) + s.length);
     const parts = set.map(k => {
       const P = PARTS[k];
       const act = P.m === 'Metal' && r() < 0.3 && !['ch', 'en', 'ab', 'rd'].includes(k) ? 'Repair' : 'Replace';
-      return { p: P.p, m: P.m, act, cost: act === 'Replace' ? rr(rnd(...P.c), 100) : 0, lab: act === 'Repair' ? rr(P.l * 1.8, 100) : P.l,
+      // V1 draws are kept in the same order, so the rest of the book matches V1; damage uses its own stream
+      const v1 = act === 'Replace' ? rr(rnd(...P.c), 100) : 0;
+      const price = v1 || rr(P.c[0] + q() * (P.c[1] - P.c[0]), 100);
+      return { k, p: P.p, m: P.m, price, fit: P.l, paint: rr(P.l * 0.8 + 1200, 100), rate: Math.max(20, rr(price * 0.014, 5)), ...damage(k, s, q),
         conf: +(s === 'lowconf' ? rnd(0.64, 0.76) : rnd(0.87, 0.98)).toFixed(2) };
     });
     const kind = { theft: 'Theft', tpprop: 'TP property damage', tpdeath: 'TP death (MACT)', tpinj: 'TP injury (MACT)', glass: 'Glass only' }[s] || 'Own damage';
@@ -226,6 +262,7 @@ function makeGen(seed, now) {
       docs, kyc: true, night: s === 'staged',
       f: { photoReuse: s === 'staged', prior: s === 'staged', fault: tp ? ri(60, 100) : null }, st: {}
     };
+    if (parts.length) c.cap = { shots: s === 'lowconf' ? 8 : 10, km: +(q() * 0.6).toFixed(1), video: false };
     if (s === 'tpdeath') c.victim = { age: ri(24, 55), monthly: rr(rnd(18000, 60000), 500), emp: pick(['Salaried', 'Self-employed']), married: r() < 0.75, dep: ri(1, 5) };
     if (s === 'tpinj') c.injury = { med: rr(rnd(80000, 250000), 1000), months: ri(2, 8), monthly: rr(rnd(15000, 45000), 500) };
     if (s === 'tpprop') c.tpAmt = rr(rnd(60000, 180000), 1000);
@@ -473,22 +510,30 @@ function evaluate(c, cfg, all, now) {
       add('assessment', 'MOT-13', 'Theft settlement at IDV', 'pass', `Vehicle untraced for ${c.theftDays} days; subrogation letter and RC transfer on settlement`, null, 'I.6');
       clock = { start: c.fnol, due: c.fnol + 30 * D, label: '30-day settlement after untraced report' };
     } else {
-      const minPart = c.parts.length ? Math.min(...c.parts.map(x => x.conf)) : 1;
+      const seen = c.parts.filter(x => x.src === 'photo'), hidden = c.parts.length - seen.length;
+      const minPart = seen.length ? Math.min(...seen.map(x => x.conf)) : 1;
+      if (c.cap) add('intake', 'MOT-01', 'Guided photo capture (mcube Mobility)', c.cap.shots >= SHOTS.length || st.surveyDone ? 'pass' : 'warn',
+        `${c.cap.shots} of ${SHOTS.length} guided shots accepted${c.cap.shots < SHOTS.length ? ': close-ups blurred, live video requested' : ''}; location and time stamped, ${c.cap.km} km from the reported place`);
+      add('triage', 'CMN-08', 'Photo forensics', c.f.photoReuse || c.f.prior ? 'warn' : 'pass', c.f.photoReuse ? 'Image hash matches an earlier claim; same damage visible in pre-inspection photos' : 'No reused or edited photo found; no matching damage in pre-inspection photos');
       const conf = st.surveyDone ? 0.99 : minPart;
       let gross = 0, net = 0;
-      const pl = c.parts.map(x => {
-        const d = cfg.rules.dep && !p.zd ? depPct(x.m, p.age) : 0;
+      const pl = c.parts.map(y => {
+        const x = assessPart(y, cfg);
+        const d = cfg.rules.dep && !p.zd && x.act === 'Replace' ? depPct(x.m, p.age) : 0;
         const pn = x.cost * (1 - d / 100);
         gross += x.cost + x.lab; net += pn + x.lab;
         return { ...x, dep: d, net: pn };
       });
       extra.parts = pl;
-      add('assessment', 'MOT-06', 'AI damage assessment from photos', conf >= cfg.aiConf ? 'pass' : 'warn',
-        `${c.parts.length} parts detected; lowest confidence ${Math.round(conf * 100)}%${st.surveyDone ? ' (surveyor validated)' : ''}`);
+      add('assessment', 'MOT-06', 'AI Assist damage assessment', conf >= cfg.aiConf ? 'pass' : 'warn',
+        `${seen.length} damaged part${seen.length === 1 ? '' : 's'} segmented from photos${hidden ? `, ${hidden} more found at strip-down` : ''}; lowest confidence ${Math.round(conf * 100)}%${st.surveyDone ? ' (surveyor validated)' : ''}`);
+      const cnt = a => pl.filter(x => x.act === a).length, border = st.surveyDone ? [] : pl.filter(x => x.border);
+      add('assessment', 'MOT-06', 'Repair or replace by severity', border.length ? 'warn' : 'pass', `${cnt('Replace')} replace, ${cnt('Repair')} repair, ${cnt('Repaint')} repaint at severity limit ${cfg.sevMax}${border.length ? `. Borderline: ${border.map(x => `${x.p} ${x.sev.toFixed(2)}`).join(', ')}; photos cannot show depth, so a person checks` : ''}`);
       const ctl = gross > p.idv * cfg.ctl / 100;
-      const survey = (gross > cfg.survey || conf < cfg.aiConf) && c.kind !== 'Glass only';
-      if (survey && !st.surveyDone) { add('assessment', 'MOT-07', 'Licensed surveyor', 'warn', gross > cfg.survey ? `Estimate ${fmt(gross)} above survey threshold ${fmt(cfg.survey)}` : 'AI confidence below threshold: video survey booked'); needs = 'survey'; }
-      else if (survey) add('assessment', 'MOT-07', 'Licensed surveyor', 'pass', 'Survey report received and matched to AI estimate');
+      const survey = (gross > cfg.survey || conf < cfg.aiConf || border.length || hidden) && c.kind !== 'Glass only';
+      extra.video = survey && !st.surveyDone && gross <= cfg.survey;
+      if (survey && !st.surveyDone) { add('assessment', 'MOT-07', 'Licensed surveyor', 'warn', gross > cfg.survey ? `Estimate ${fmt(gross)} above survey threshold ${fmt(cfg.survey)}` : `${conf < cfg.aiConf ? 'AI confidence below threshold' : hidden ? 'Internal damage found at strip-down' : 'Borderline severity'}: live video inspection booked`); needs = 'survey'; }
+      else if (survey) add('assessment', 'MOT-07', 'Licensed surveyor', 'pass', 'Inspection complete; severities confirmed or corrected by the surveyor');
       add('assessment', 'MOT-08', 'Depreciation and add-ons', 'info', p.zd ? 'Zero-depreciation add-on: no depreciation on parts' : `Vehicle age ${p.age.toFixed(1)} years: metal ${depPct('Metal', p.age)}%, plastic 50%, glass 0%`, null, 'I.3');
       hit('I.1', gross > p.idv ? 'Breached' : 'Within limit', `Estimate ${fmt(gross)} against IDV ${fmt(p.idv)}`);
       hit('I.2', 'Applied', `${fmt(ded)} deducted`);
@@ -595,4 +640,4 @@ function buildBook(seed, now, cfg) {
   }
   return { claims, gen: g };
 }
-if (typeof module !== 'undefined') module.exports = { DEF, ROLES, SCN, makeGen, evaluate, buildBook, settle, mact, depPct, fmt, dur, D, H, Y };
+if (typeof module !== 'undefined') module.exports = { DEF, ROLES, SCN, makeGen, evaluate, buildBook, settle, mact, depPct, assessPart, sevOf, fmt, dur, D, H, Y };
