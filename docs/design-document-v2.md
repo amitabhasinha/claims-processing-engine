@@ -397,7 +397,7 @@ The prototype shows 90 of the 130 functional requirements in some form; the othe
 
 - **Platform:** the engine runs in the page; on mcube the same rules move to the ontology and Genie services, and the screens to ezeXtend.
 
-**Known gap.** When an SIU investigator confirms fraud, the prototype closes the claim as rejected straight away. The build must send it to the review committee first (CMN-40).
+**Confirmed fraud.** An SIU investigator can confirm fraud but cannot reject the claim. It goes to the review committee with the fraud clause cited (CMN-40); if the committee overturns it, the claim returns to normal assessment.
 
 A rejected claim shows its calculated amount as “Assessed, not paid”.
 
@@ -426,7 +426,7 @@ The Guided journeys tab walks one claim at a time from first notice to closure, 
 | Auto approval | Cataract, cashless: ₹32,000 | Death, nine-year-old policy: ₹4,78,500 | Minor front damage: ₹5,800 | Engine | CMN-19, CMN-20, CMN-24 |
 | Human approval | Cover nearly used up: ₹60,000 | Early death, investigated: ₹24,00,000 | Low-confidence photos: ₹32,100 | Medical officer, senior approver, claims handler | CMN-13, HLT-18, LIF-10, MOT-30, MOT-31 |
 | Rejection | Waiting period, clause 3.2 | Non-disclosure, clause 5.1 | Loss before cover, clause III.1 | Claims review committee | CMN-40, CMN-41, LIF-09, LIF-12 |
-| Fraud referral | Unusually long stay | Unrelated nominee, reused certificate | Staged accident | SIU investigator | CMN-24, CMN-25 |
+| Fraud referral | Unusually long stay | Unrelated nominee, reused certificate | Staged accident | SIU investigator, then claims review committee | CMN-24, CMN-25, CMN-40 |
 
 Three narrated videos cover the first three routes: [health](../videos/health-claims-demo.mp4), [life](../videos/life-claims-demo.mp4) and [motor](../videos/auto-claims-demo.mp4). Caption files sit beside them.
 

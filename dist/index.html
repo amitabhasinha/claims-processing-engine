@@ -496,7 +496,8 @@ const WORDING = {
     { no: '5.1', t: 'Condition', n: 'Contestability (Insurance Act s.45)', d: (p, cfg) => `Policy can be questioned for misstatement within ${cfg.contestYears} years of issue` },
     { no: '5.2', t: 'Condition', n: 'Policy loan', d: p => `Outstanding loan and interest deducted from proceeds${p.loan ? `; current loan ${fmt(p.loan)}` : ''}` },
     { no: '5.3', t: 'Condition', n: 'Nomination', d: p => `Paid to nominees in the recorded shares (${p.nominees.map(n => n.share + '%').join(' / ')})` },
-    { no: '5.4', t: 'Condition', n: 'Claim documents', d: () => 'Intimation with the documents listed in the claim checklist' }
+    { no: '5.4', t: 'Condition', n: 'Claim documents', d: () => 'Intimation with the documents listed in the claim checklist' },
+    { no: '5.5', t: 'Condition', n: 'Fraud', d: () => 'Nothing is payable on a claim proved to be fraudulent', siu: true }
   ] },
   health: { code: 'HW-2024 v2', name: 'Health insurance wording', eff: '1 Oct 2024', clauses: [
     { no: '1.1', t: 'Limit', n: 'Sum insured', d: p => `${fmt(p.si)} per policy year${p.members > 1 ? `, floating across ${p.members} members` : ''}` },
@@ -508,7 +509,8 @@ const WORDING = {
     { no: '3.1', t: 'Waiting period', n: 'Initial waiting period', d: () => '30 days from inception for illness; accidents covered from day one' },
     { no: '3.2', t: 'Waiting period', n: 'Pre-existing diseases', d: (p, cfg) => `${cfg.pedMonths} months of continuous cover` },
     { no: '4.1', t: 'Exclusion', n: 'Non-payable items', d: () => 'Consumables and items on the non-payable list' },
-    { no: '4.2', t: 'Exclusion', n: 'Cosmetic and elective treatment', d: () => 'Not covered unless medically necessary after an accident' }
+    { no: '4.2', t: 'Exclusion', n: 'Cosmetic and elective treatment', d: () => 'Not covered unless medically necessary after an accident' },
+    { no: '5.1', t: 'Condition', n: 'Fraud', d: () => 'Nothing is payable on a claim proved to be fraudulent', siu: true }
   ] },
   motor: { code: 'PC-2024 v1', name: 'Private car package wording', eff: '1 Jan 2024', clauses: [
     { no: 'I.1', t: 'Limit', n: 'Own damage', d: p => `Up to the insured declared value, ${fmt(p.idv)}` },
@@ -522,7 +524,8 @@ const WORDING = {
     { no: 'III.1', t: 'Exclusion', n: 'Outside period of insurance', d: p => `Losses before ${new Date(p.start).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}` },
     { no: 'III.2', t: 'Exclusion', n: 'Unlicensed driver', d: () => 'Driver without a valid licence for the vehicle class' },
     { no: 'III.3', t: 'Exclusion', n: 'Alcohol or drugs', d: () => 'Driver under the influence of alcohol or drugs' },
-    { no: 'III.4', t: 'Exclusion', n: 'Wear and tear', d: () => 'Wear and tear, mechanical or electrical breakdown' }
+    { no: 'III.4', t: 'Exclusion', n: 'Wear and tear', d: () => 'Wear and tear, mechanical or electrical breakdown' },
+    { no: 'III.5', t: 'Condition', n: 'Fraud', d: () => 'Nothing is payable on a claim proved to be fraudulent', siu: true }
   ] }
 };
 
@@ -777,9 +780,16 @@ function evaluate(c, cfg, all, now) {
   add('triage', 'CMN-24', 'Fraud score', fs >= cfg.fraudRefer ? 'fail' : fs >= cfg.fraudWarn ? 'warn' : 'pass', `${fs} / 100${fr.length ? ': ' + fr.map(x => x[0]).join('; ') : ''}`);
   add('triage', 'CMN-26', 'Industry registry and watchlist check', 'pass', 'No sanctions or blacklist hit');
 
+  // confirmed fraud is a proposed rejection like any other: it cites its clause and goes to the committee (CMN-40)
+  if (st.siu === 'confirmed') {
+    const no = WORDING[c.line].clauses.find(w => w.siu).no;
+    add('decision', 'CMN-25', 'SIU investigation', 'fail', 'Investigator confirmed fraud; review committee sign-off required', 'reject', no);
+    hit(no, 'Breached', 'Fraud confirmed by SIU investigation');
+  }
+
   // decision
   payable = Math.max(0, Math.round(payable));
-  const rejects = ck.filter(x => x.kind === 'reject' && st.committee !== 'overturned');
+  const rejects = ck.filter(x => x.kind === 'reject' && (x.id === 'CMN-25' || st.committee !== 'overturned'));
   const warns = ck.filter(x => x.r === 'warn');
   let d;
   if (rejects.length) d = { code: 'reject', label: 'Repudiation recommended', who: c.line === 'health' ? 'committee' : 'committee', why: rejects.map(x => x.label).join('; ') };
@@ -797,7 +807,7 @@ function evaluate(c, cfg, all, now) {
   const route = d.code === 'stp' ? 'STP' : fs >= cfg.fraudRefer ? 'SIU' : ['reject', 'legal', 'inv'].includes(d.code) || payable > cfg.stp[c.line] * 4 ? 'Complex' : warns.length ? 'Standard' : 'Fast track';
   add('triage', 'CMN-11', 'Triage route', 'info', `${route} desk`);
   const W = WORDING[c.line];
-  const clauses = W.clauses.filter(w => !w.only || w.only(p)).map(w => ({ no: w.no, t: w.t, n: w.n, def: w.d(p, cfg), ...(hits[w.no] || { r: 'Not triggered', obs: '' }) }));
+  const clauses = W.clauses.filter(w => (!w.only || w.only(p)) && (!w.siu || hits[w.no])).map(w => ({ no: w.no, t: w.t, n: w.n, def: w.d(p, cfg), ...(hits[w.no] || { r: 'Not triggered', obs: '' }) }));
   return { clauses, wording: W.code, checks: ck, fraud: { score: fs, drivers: fr }, rows, payable, clock, decision: d, route, minConf, extra };
 }
 
@@ -853,9 +863,9 @@ function buildBook(seed, now, cfg) {
 }
 /* guided journeys: a fixed seed per route, so each one always reaches the same outcome */
 const TOUR = {
-  life: [{ s: 'death-clean', seed: 149, why: 'All rules passed and the amount was under the automatic limit' }, { s: 'early', seed: 231, why: 'Early claim investigated, and above the handler\'s limit' }, { s: 'early-nd', seed: 155, why: 'Clause 5.1: illness not disclosed' }, { s: 'fraud', seed: 208, why: 'Fraud score above the referral limit' }],
-  health: [{ s: 'pa-cat', seed: 247, why: 'All rules passed at the agreed package rate' }, { s: 'exhaust', seed: 284, why: 'Clause 1.1: yearly cover nearly used up' }, { s: 'ped', seed: 319, why: 'Clause 3.2: waiting period not over' }, { s: 'outlier', seed: 356, why: 'Fraud score above the referral limit' }],
-  motor: [{ s: 'minor', seed: 393, why: 'All rules passed and photos were clear' }, { s: 'lowconf', seed: 430, why: 'Photos not clear enough for the AI' }, { s: 'before', seed: 467, why: 'Clause III.1: loss before the policy started' }, { s: 'staged', seed: 504, why: 'Fraud score above the referral limit' }]
+  life: [{ s: 'death-clean', seed: 149, why: 'All rules passed and the amount was under the automatic limit' }, { s: 'early', seed: 231, why: 'Early claim investigated, and above the handler\'s limit' }, { s: 'early-nd', seed: 155, why: 'Clause 5.1: illness not disclosed' }, { s: 'fraud', seed: 208, why: 'Clause 5.5: fraud confirmed by SIU' }],
+  health: [{ s: 'pa-cat', seed: 247, why: 'All rules passed at the agreed package rate' }, { s: 'exhaust', seed: 284, why: 'Clause 1.1: yearly cover nearly used up' }, { s: 'ped', seed: 319, why: 'Clause 3.2: waiting period not over' }, { s: 'outlier', seed: 356, why: 'Clause 5.1: fraud confirmed by SIU' }],
+  motor: [{ s: 'minor', seed: 393, why: 'All rules passed and photos were clear' }, { s: 'lowconf', seed: 430, why: 'Photos not clear enough for the AI' }, { s: 'before', seed: 467, why: 'Clause III.1: loss before the policy started' }, { s: 'staged', seed: 504, why: 'Clause III.5: fraud confirmed by SIU' }]
 };
 if (typeof module !== 'undefined') module.exports = { TOUR, DEF, ROLES, SCN, makeGen, evaluate, buildBook, settle, mact, depPct, assessPart, sevOf, fmt, dur, D, H, Y };
 
@@ -951,7 +961,7 @@ function actions(c) {
   if (d.code === 'query') b.push(['docs', 'Mark documents received', 'pri']);
   if (d.code === 'inv') b.push(['inv', 'File investigation report', 'pri']);
   if (d.code === 'survey') b.push(['survey', c.res.extra.video ? 'Complete live video inspection' : 'Complete licensed survey', 'pri']);
-  if (d.code === 'siu') { if (r.siu) b.push(['siu-clear', 'Clear: no fraud found', 'pri'], ['siu-confirm', 'Confirm fraud and repudiate', 'bad']); else note = 'Only an SIU investigator can close this referral. Switch role at the top to act.'; }
+  if (d.code === 'siu') { if (r.siu) b.push(['siu-clear', 'Clear: no fraud found', 'pri'], ['siu-confirm', 'Confirm fraud, send to committee', 'bad']); else note = 'Only an SIU investigator can close this referral. Switch role at the top to act.'; }
   if (d.code === 'reject') { if (r.com) b.push(['uphold', 'Uphold repudiation', 'bad'], ['overturn', 'Overturn and reassess', '']); else note = `Repudiation needs the claims review committee (${c.line === 'life' ? 'LIF-12' : 'CMN-40'}). Switch role to act.`; }
   if (d.code === 'approve' || d.code === 'legal') {
     if (canDecide) b.push(['approve', d.code === 'legal' ? `Authorise settlement of ${fmt(c.res.payable)}` : `Approve and pay ${fmt(c.res.payable)}`, 'pri']);
@@ -1084,9 +1094,9 @@ function act(a, id) {
   }
   if (a === 'refer') { c.st.siuManual = true; audit(c, 'Manually referred to SIU'); rerun(c); }
   if (a === 'siu-clear') { c.st.siu = 'cleared'; c.st.siuManual = false; audit(c, 'SIU cleared the claim: no fraud found'); rerun(c); }
-  if (a === 'siu-confirm') { c.repudiated = true; c.closedAt = now; audit(c, 'SIU confirmed fraud; claim repudiated and fed back to models'); rerun(c); }
+  if (a === 'siu-confirm') { c.st.siu = 'confirmed'; c.st.siuManual = false; audit(c, 'SIU confirmed fraud; sent to review committee and fed back to models'); rerun(c); }
   if (a === 'uphold') { c.repudiated = true; c.closedAt = now; audit(c, 'Committee upheld repudiation; letter issued with appeal route'); rerun(c); }
-  if (a === 'overturn') { c.st.committee = 'overturned'; audit(c, 'Committee overturned the recommendation'); rerun(c); }
+  if (a === 'overturn') { if (c.st.siu === 'confirmed') c.st.siu = 'cleared'; else c.st.committee = 'overturned'; audit(c, 'Committee overturned the recommendation'); rerun(c); }
   if (a === 'approve') { c.paid = true; c.closedAt = now; audit(c, `Approved and paid ${fmt(c.res.payable)}`); rerun(c); }
   if (a === 'mact') { c.victim = { age: +$('mv-age').value, monthly: +$('mv-inc').value, emp: $('mv-emp').value, married: $('mv-mar').value === '1', dep: +$('mv-dep').value }; audit(c, 'Reserve updated from MACT model'); rerun(c); }
   save(); rClaim(id);
@@ -1272,8 +1282,12 @@ function buildSteps(l, v) {
     add({ st: 3, sel: '[data-k="fraud"]', t: 'The warning signs add up', x: c => `${c.res.fraud.drivers.slice(0, 3).map(d => d[0]).join('. ')}. Together with the other checks they give ${score(c)} out of 100, and ${S.cfg.fraudRefer} is enough for a referral.` });
     add({ st: 4, sel: '#v-claim .acts', t: 'Payment is blocked', x: () => 'The claim is with the special investigations unit (SIU). No one else can approve it while the referral is open.' });
     P.push(roleStep('siu', '.role', () => 'An investigator can clear the claim or confirm the fraud. A high score is a reason to look, not proof.'));
-    add({ st: 4, act: 'siu-confirm', role: 'siu', sel: '#v-claim .acts', b: 'Confirm fraud and repudiate', t: 'A person decides', x: () => 'In this example the investigation confirms the fraud, so the investigator closes the claim without payment.' });
-    audit(() => 'The outcome is recorded and can be fed back to improve the fraud models.');
+    add({ st: 4, act: 'siu-confirm', role: 'siu', sel: '#v-claim .acts', b: 'Confirm fraud, send to committee', t: 'An investigator confirms the fraud', x: () => 'In this example the investigation confirms the fraud. The investigator cannot reject the claim alone, so it goes to the review committee.' });
+    const cl = WORDING[l].clauses.find(w => w.siu).no;
+    add({ st: 4, sel: `tr[data-cl="${cl}"]`, t: `Clause ${cl} is now against the claim`, x: () => 'The confirmed fraud is tied to a policy clause, so the rejection has a stated reason, like any other.' });
+    P.push(roleStep('committee', '.role', () => 'Every rejection needs the claims review committee, including confirmed fraud.'));
+    add({ st: 4, act: 'uphold', role: 'committee', sel: '#v-claim .acts', b: 'Uphold repudiation', t: 'The committee decides', x: () => 'The committee reviews the investigation and upholds the rejection. It could also overturn it.' });
+    audit(() => 'The trail shows both decisions: the investigator\'s and the committee\'s. The outcome can be fed back to improve the fraud models.');
   }
   return P;
 }
@@ -1325,7 +1339,7 @@ function tourShow(back) {
   $('t-st').innerHTML = JST.map((n, i) => `<li class="${i === s.st ? 'now' : i < s.st ? 'done' : ''}"${i === s.st ? ' aria-current="step"' : ''}>${n}</li>`).join('');
   $('t-h').textContent = s.t; $('t-x').textContent = s.x(c);
   const last = T.i === T.steps.length - 1;
-  if (last) T.sum[T.v] = { id: c.id, type: c.type, out: c.status, who: { auto: 'Engine', human: T.line === 'life' ? 'Senior approver' : T.line === 'health' ? 'Medical officer' : 'Claims handler', reject: 'Claims review committee', fraud: 'SIU investigator' }[VAR[T.v][0]], amt: c.paid ? fmt(c.res.payable) : 'Not paid', why: spec().why };
+  if (last) T.sum[T.v] = { id: c.id, type: c.type, out: c.status, who: { auto: 'Engine', human: T.line === 'life' ? 'Senior approver' : T.line === 'health' ? 'Medical officer' : 'Claims handler', reject: 'Claims review committee', fraud: 'Claims review committee' }[VAR[T.v][0]], amt: c.paid ? fmt(c.res.payable) : 'Not paid', why: spec().why };
   $('t-n').textContent = `Step ${T.i + 1} of ${T.steps.length} · acting as ${low(role().n)}`;
   $('t-back').disabled = T.i === 0;
   $('t-next').textContent = s.b || (!last ? 'Next' : T.v < 3 ? 'Next: ' + VAR[T.v + 1][1].toLowerCase() : 'Finish');

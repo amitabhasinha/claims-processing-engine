@@ -300,7 +300,7 @@ function actions(c) {
   if (d.code === 'query') b.push(['docs', 'Mark documents received', 'pri']);
   if (d.code === 'inv') b.push(['inv', 'File investigation report', 'pri']);
   if (d.code === 'survey') b.push(['survey', c.res.extra.video ? 'Complete live video inspection' : 'Complete licensed survey', 'pri']);
-  if (d.code === 'siu') { if (r.siu) b.push(['siu-clear', 'Clear: no fraud found', 'pri'], ['siu-confirm', 'Confirm fraud and repudiate', 'bad']); else note = 'Only an SIU investigator can close this referral. Switch role at the top to act.'; }
+  if (d.code === 'siu') { if (r.siu) b.push(['siu-clear', 'Clear: no fraud found', 'pri'], ['siu-confirm', 'Confirm fraud, send to committee', 'bad']); else note = 'Only an SIU investigator can close this referral. Switch role at the top to act.'; }
   if (d.code === 'reject') { if (r.com) b.push(['uphold', 'Uphold repudiation', 'bad'], ['overturn', 'Overturn and reassess', '']); else note = `Repudiation needs the claims review committee (${c.line === 'life' ? 'LIF-12' : 'CMN-40'}). Switch role to act.`; }
   if (d.code === 'approve' || d.code === 'legal') {
     if (canDecide) b.push(['approve', d.code === 'legal' ? `Authorise settlement of ${fmt(c.res.payable)}` : `Approve and pay ${fmt(c.res.payable)}`, 'pri']);
@@ -433,9 +433,9 @@ function act(a, id) {
   }
   if (a === 'refer') { c.st.siuManual = true; audit(c, 'Manually referred to SIU'); rerun(c); }
   if (a === 'siu-clear') { c.st.siu = 'cleared'; c.st.siuManual = false; audit(c, 'SIU cleared the claim: no fraud found'); rerun(c); }
-  if (a === 'siu-confirm') { c.repudiated = true; c.closedAt = now; audit(c, 'SIU confirmed fraud; claim repudiated and fed back to models'); rerun(c); }
+  if (a === 'siu-confirm') { c.st.siu = 'confirmed'; c.st.siuManual = false; audit(c, 'SIU confirmed fraud; sent to review committee and fed back to models'); rerun(c); }
   if (a === 'uphold') { c.repudiated = true; c.closedAt = now; audit(c, 'Committee upheld repudiation; letter issued with appeal route'); rerun(c); }
-  if (a === 'overturn') { c.st.committee = 'overturned'; audit(c, 'Committee overturned the recommendation'); rerun(c); }
+  if (a === 'overturn') { if (c.st.siu === 'confirmed') c.st.siu = 'cleared'; else c.st.committee = 'overturned'; audit(c, 'Committee overturned the recommendation'); rerun(c); }
   if (a === 'approve') { c.paid = true; c.closedAt = now; audit(c, `Approved and paid ${fmt(c.res.payable)}`); rerun(c); }
   if (a === 'mact') { c.victim = { age: +$('mv-age').value, monthly: +$('mv-inc').value, emp: $('mv-emp').value, married: $('mv-mar').value === '1', dep: +$('mv-dep').value }; audit(c, 'Reserve updated from MACT model'); rerun(c); }
   save(); rClaim(id);
@@ -621,8 +621,12 @@ function buildSteps(l, v) {
     add({ st: 3, sel: '[data-k="fraud"]', t: 'The warning signs add up', x: c => `${c.res.fraud.drivers.slice(0, 3).map(d => d[0]).join('. ')}. Together with the other checks they give ${score(c)} out of 100, and ${S.cfg.fraudRefer} is enough for a referral.` });
     add({ st: 4, sel: '#v-claim .acts', t: 'Payment is blocked', x: () => 'The claim is with the special investigations unit (SIU). No one else can approve it while the referral is open.' });
     P.push(roleStep('siu', '.role', () => 'An investigator can clear the claim or confirm the fraud. A high score is a reason to look, not proof.'));
-    add({ st: 4, act: 'siu-confirm', role: 'siu', sel: '#v-claim .acts', b: 'Confirm fraud and repudiate', t: 'A person decides', x: () => 'In this example the investigation confirms the fraud, so the investigator closes the claim without payment.' });
-    audit(() => 'The outcome is recorded and can be fed back to improve the fraud models.');
+    add({ st: 4, act: 'siu-confirm', role: 'siu', sel: '#v-claim .acts', b: 'Confirm fraud, send to committee', t: 'An investigator confirms the fraud', x: () => 'In this example the investigation confirms the fraud. The investigator cannot reject the claim alone, so it goes to the review committee.' });
+    const cl = WORDING[l].clauses.find(w => w.siu).no;
+    add({ st: 4, sel: `tr[data-cl="${cl}"]`, t: `Clause ${cl} is now against the claim`, x: () => 'The confirmed fraud is tied to a policy clause, so the rejection has a stated reason, like any other.' });
+    P.push(roleStep('committee', '.role', () => 'Every rejection needs the claims review committee, including confirmed fraud.'));
+    add({ st: 4, act: 'uphold', role: 'committee', sel: '#v-claim .acts', b: 'Uphold repudiation', t: 'The committee decides', x: () => 'The committee reviews the investigation and upholds the rejection. It could also overturn it.' });
+    audit(() => 'The trail shows both decisions: the investigator\'s and the committee\'s. The outcome can be fed back to improve the fraud models.');
   }
   return P;
 }
@@ -674,7 +678,7 @@ function tourShow(back) {
   $('t-st').innerHTML = JST.map((n, i) => `<li class="${i === s.st ? 'now' : i < s.st ? 'done' : ''}"${i === s.st ? ' aria-current="step"' : ''}>${n}</li>`).join('');
   $('t-h').textContent = s.t; $('t-x').textContent = s.x(c);
   const last = T.i === T.steps.length - 1;
-  if (last) T.sum[T.v] = { id: c.id, type: c.type, out: c.status, who: { auto: 'Engine', human: T.line === 'life' ? 'Senior approver' : T.line === 'health' ? 'Medical officer' : 'Claims handler', reject: 'Claims review committee', fraud: 'SIU investigator' }[VAR[T.v][0]], amt: c.paid ? fmt(c.res.payable) : 'Not paid', why: spec().why };
+  if (last) T.sum[T.v] = { id: c.id, type: c.type, out: c.status, who: { auto: 'Engine', human: T.line === 'life' ? 'Senior approver' : T.line === 'health' ? 'Medical officer' : 'Claims handler', reject: 'Claims review committee', fraud: 'Claims review committee' }[VAR[T.v][0]], amt: c.paid ? fmt(c.res.payable) : 'Not paid', why: spec().why };
   $('t-n').textContent = `Step ${T.i + 1} of ${T.steps.length} · acting as ${low(role().n)}`;
   $('t-back').disabled = T.i === 0;
   $('t-next').textContent = s.b || (!last ? 'Next' : T.v < 3 ? 'Next: ' + VAR[T.v + 1][1].toLowerCase() : 'Finish');

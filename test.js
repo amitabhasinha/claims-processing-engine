@@ -12,5 +12,9 @@ A.equal(cs.length, 49); A(cs.every(c => Number.isFinite(c.res.payable)));
 const want = ['stp', { life: 'inv', health: 'approve', motor: 'survey' }, 'reject', 'siu'];
 for (const l in E.TOUR) E.TOUR[l].forEach((r, i) => { const n = Date.now(), c = E.makeGen(r.seed, n)[l](r.s); c.id = 'X-1056'; c.fnol = n;
   A.equal(E.evaluate(c, E.DEF, [], n).decision.code, want[i][l] || want[i], l + ' ' + r.s); });
+for (const l in E.TOUR) { const r = E.TOUR[l][3], n = Date.now(), c = E.makeGen(r.seed, n)[l](r.s); c.id = 'X-1056'; c.fnol = n;
+  A(!E.evaluate(c, E.DEF, [], n).clauses.some(x => x.n === 'Fraud'));
+  c.st.siu = 'confirmed'; c.st.committee = 'overturned'; let q = E.evaluate(c, E.DEF, [], n); A.equal(q.decision.code, 'reject'); A.equal(q.decision.who, 'committee'); A.equal(q.clauses.find(x => x.n === 'Fraud').r, 'Breached');
+  c.st.siu = 'cleared'; A(!['reject', 'siu', 'stp'].includes(E.evaluate(c, E.DEF, [], n).decision.code)); }
 if (process.argv[2]) for (const c of cs) console.log([c.id, c.scn, c.res.decision.code, c.pol.id, c.line === 'motor' ? '' : c.res.payable].join(' '));
 else console.log('ok');
