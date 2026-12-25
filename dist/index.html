@@ -1055,7 +1055,7 @@ function rClaim(id) {
   $('v-claim').innerHTML = `<div class="band hero">
     <a class="back" href="#queue">← Claims queue</a>
     <div class="ch"><div><p class="meta">${c.id} · ${LN[c.line]} · ${esc(c.type)} · ${stChip(c.status)}</p><h1>${esc(c.paid ? 'Settled and paid' : c.repudiated ? 'Repudiated' : d.label)}</h1><p class="meta">${esc(c.claimant)} · policy <a href="#policy-${esc(c.pol.id)}">${esc(c.pol.id)}</a> · ${esc(c.pol.product)} · registered ${when(c.fnol)} via ${esc(c.channel)}</p></div>
-    <div class="pay"><span>${c.paid ? 'Paid' : 'Payable'}</span><b>${fmt(res.payable)}</b><small>${esc(res.route)} desk · fraud ${res.fraud.score}/100</small></div></div>
+    <div class="pay"><span>${c.paid ? 'Paid' : c.repudiated ? 'Assessed, not paid' : 'Payable'}</span><b>${fmt(res.payable)}</b><small>${esc(res.route)} desk · fraud ${res.fraud.score}/100</small></div></div>
     ${k ? `<div class="clock"><span>${esc(k.label)}</span><span id="c-clock">${esc(clockTxt(k))}</span><span class="bar ${k.used >= 0.75 && !k.closed ? 'hot' : ''}"><i style="width:${Math.min(100, Math.round(k.used * 100))}%"></i></span></div>` : ''}
     <div class="acts">${actions(c)}</div></div>
   ${policyTrace(c)}
