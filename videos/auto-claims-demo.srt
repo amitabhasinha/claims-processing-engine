@@ -1,0 +1,165 @@
+1
+00:00:00,500 --> 00:00:03,968
+This is how an auto insurance
+claim travels through the
+
+2
+00:00:03,968 --> 00:00:07,497
+unified claims engine, from
+first notice to closure.
+
+3
+00:00:07,597 --> 00:00:11,788
+We will follow three of them: one
+the engine approves by itself,
+
+4
+00:00:11,788 --> 00:00:15,311
+one that needs a person,
+and one that is rejected.
+
+5
+00:00:15,411 --> 00:00:18,581
+Every person and policy here is fictional,
+
+6
+00:00:18,581 --> 00:00:23,360
+and the engine is designed for
+TCG Digital's mcube platform.
+
+7
+00:00:24,060 --> 00:00:26,004
+Route one: auto approval.
+
+8
+00:00:26,704 --> 00:00:31,645
+A driver reports minor front damage,
+and takes guided photos in the app.
+
+9
+00:00:32,294 --> 00:00:37,369
+The engine finds no reused or edited
+photos, and a low fraud score.
+
+10
+00:00:37,469 --> 00:00:41,736
+Every clause of the policy is checked,
+and nothing is against the claim.
+
+11
+00:00:41,836 --> 00:00:45,865
+The AI measures the damage.
+The bumper is only scratched,
+
+12
+00:00:45,865 --> 00:00:49,790
+so it is repainted. The
+broken headlamp is replaced.
+
+13
+00:00:49,890 --> 00:00:54,257
+After deductions, the payment is ₹5,800.
+
+14
+00:00:54,357 --> 00:00:56,564
+That is within the automatic limit,
+
+15
+00:00:56,564 --> 00:01:00,346
+so the engine approves and
+pays it, with no manual work.
+
+16
+00:01:00,446 --> 00:01:02,319
+Route two: human approval.
+
+17
+00:01:03,019 --> 00:01:07,474
+In the second claim, the car has more
+damage, and some photos are poor.
+
+18
+00:01:08,124 --> 00:01:13,234
+Two of them must be taken again, so the
+engine asks for a live video inspection.
+
+19
+00:01:13,334 --> 00:01:16,277
+The AI scored the front
+door just below the
+
+20
+00:01:16,277 --> 00:01:19,401
+replacement limit, and suggested a repair.
+
+21
+00:01:19,501 --> 00:01:24,674
+On video, the inspector sees that the
+dent is deeper, and raises the severity.
+
+22
+00:01:24,774 --> 00:01:28,084
+Repair changes to replace,
+and the cost follows.
+
+23
+00:01:28,184 --> 00:01:29,871
+We complete the inspection.
+
+24
+00:01:30,521 --> 00:01:36,396
+The new amount is ₹32,100, and
+the claims handler approves it.
+
+25
+00:01:37,046 --> 00:01:40,180
+The audit trail keeps the
+correction and the approval.
+
+26
+00:01:40,280 --> 00:01:41,967
+Route three: rejection.
+
+27
+00:01:42,667 --> 00:01:46,945
+The third claim is for an accident
+on the day the policy was bought.
+
+28
+00:01:47,595 --> 00:01:50,526
+But the accident happened
+five hours before
+
+29
+00:01:50,526 --> 00:01:53,844
+the cover began, so
+clause III.1 excludes it.
+
+30
+00:01:53,944 --> 00:01:58,890
+The engine recommends rejection, but
+it cannot reject a claim by itself.
+
+31
+00:01:58,990 --> 00:02:01,735
+Only the claims review
+committee can do that.
+
+32
+00:02:02,385 --> 00:02:06,788
+The committee looks at the clause and
+the evidence, and upholds the rejection.
+
+33
+00:02:07,438 --> 00:02:11,296
+A letter goes to the customer,
+and it explains how to appeal.
+
+34
+00:02:11,396 --> 00:02:15,859
+Three claims, three outcomes, and
+a reason recorded for each one.
+
+35
+00:02:16,559 --> 00:02:18,034
+Thank you for watching.

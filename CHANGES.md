@@ -6,4 +6,5 @@
 - Internal parts come from garage strip-down, never from photos
 - Guided journeys tab: health, life and motor, each through auto approval, human approval, rejection and fraud referral
 - FRS 1.1 requirements (CMN-40, CMN-41, MOT-30 to MOT-32) labelled; audit trail shows original and corrected severity; rejected claims show 'Assessed, not paid'
+- Three narrated journey videos with caption files, in videos/
 Run `python3 build.py` to build dist/index.html, `node test.js` for the checks.

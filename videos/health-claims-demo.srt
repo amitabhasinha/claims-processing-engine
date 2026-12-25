@@ -1,0 +1,184 @@
+1
+00:00:00,500 --> 00:00:03,230
+This is how a health
+claim travels through the
+
+2
+00:00:03,230 --> 00:00:06,566
+unified claims engine, from
+first notice to closure.
+
+3
+00:00:06,666 --> 00:00:10,856
+We will follow three of them: one
+the engine approves by itself,
+
+4
+00:00:10,856 --> 00:00:14,380
+one that needs a person,
+and one that is rejected.
+
+5
+00:00:14,480 --> 00:00:17,650
+Every person and policy here is fictional,
+
+6
+00:00:17,650 --> 00:00:22,428
+and the engine is designed for
+TCG Digital's mcube platform.
+
+7
+00:00:23,128 --> 00:00:25,072
+Route one: auto approval.
+
+8
+00:00:25,772 --> 00:00:28,812
+A hospital asks for
+cashless approval before a
+
+9
+00:00:28,812 --> 00:00:32,102
+cataract operation, and
+we register the claim.
+
+10
+00:00:32,752 --> 00:00:34,815
+The engine reads the documents,
+
+11
+00:00:34,815 --> 00:00:38,725
+starts the one hour clock,
+and finds a low fraud score.
+
+12
+00:00:38,825 --> 00:00:42,388
+Then it checks the claim against
+the patient's own policy,
+
+13
+00:00:42,388 --> 00:00:45,341
+one clause at a time.
+Nothing is against it.
+
+14
+00:00:45,441 --> 00:00:47,680
+The bill is audited line by line,
+
+15
+00:00:47,680 --> 00:00:51,187
+and items the policy never
+pays for are removed.
+
+16
+00:00:51,287 --> 00:00:57,297
+The agreed package rate for this
+operation brings the payment to ₹32,000.
+
+17
+00:00:57,397 --> 00:00:59,604
+That is within the automatic limit,
+
+18
+00:00:59,604 --> 00:01:03,385
+so the engine approves and
+pays it, with no manual work.
+
+19
+00:01:03,485 --> 00:01:05,358
+Route two: human approval.
+
+20
+00:01:06,058 --> 00:01:09,529
+Here, a member asks to be
+repaid for a hip operation.
+
+21
+00:01:10,179 --> 00:01:15,610
+Most of this year's cover is
+already used. Only ₹60,000 is left.
+
+22
+00:01:15,710 --> 00:01:20,215
+The bill is much higher than that, so
+the payment is capped at what remains.
+
+23
+00:01:20,315 --> 00:01:22,807
+A capped claim is never
+paid automatically,
+
+24
+00:01:22,807 --> 00:01:25,838
+and the claims handler
+cannot approve it either.
+
+25
+00:01:25,938 --> 00:01:28,942
+So the claim is handed
+to a medical officer.
+
+26
+00:01:29,592 --> 00:01:33,817
+Now the diagnosis is visible,
+because this role needs to see it.
+
+27
+00:01:33,917 --> 00:01:37,474
+The officer reviews the treatment,
+and approves the payment.
+
+28
+00:01:38,124 --> 00:01:41,036
+The audit trail records
+who approved it, and when.
+
+29
+00:01:41,136 --> 00:01:42,824
+Route three: rejection.
+
+30
+00:01:43,524 --> 00:01:45,993
+This member claims for diabetes treatment,
+
+31
+00:01:45,993 --> 00:01:49,065
+a condition declared when
+the policy was bought.
+
+32
+00:01:49,715 --> 00:01:53,629
+Clause 3.2 sets a waiting
+period of 36 months,
+
+33
+00:01:53,629 --> 00:01:57,112
+and this policy is only 20 months old.
+
+34
+00:01:57,212 --> 00:02:02,158
+The engine recommends rejection, but
+it cannot reject a claim by itself.
+
+35
+00:02:02,258 --> 00:02:05,004
+Only the claims review
+committee can do that.
+
+36
+00:02:05,654 --> 00:02:10,057
+The committee looks at the clause and
+the evidence, and upholds the rejection.
+
+37
+00:02:10,707 --> 00:02:14,564
+A letter goes to the customer,
+and it explains how to appeal.
+
+38
+00:02:14,664 --> 00:02:19,127
+Three claims, three outcomes, and
+a reason recorded for each one.
+
+39
+00:02:19,827 --> 00:02:21,303
+Thank you for watching.

@@ -428,6 +428,8 @@ The Guided journeys tab walks one claim at a time from first notice to closure, 
 | Rejection | Waiting period, clause 3.2 | Non-disclosure, clause 5.1 | Loss before cover, clause III.1 | Claims review committee | CMN-40, CMN-41, LIF-09, LIF-12 |
 | Fraud referral | Unusually long stay | Unrelated nominee, reused certificate | Staged accident | SIU investigator | CMN-24, CMN-25 |
 
+Three narrated videos cover the first three routes: [health](../videos/health-claims-demo.mp4), [life](../videos/life-claims-demo.mp4) and [motor](../videos/auto-claims-demo.mp4). Caption files sit beside them.
+
 ## 12. Assumptions and open questions
 
 ### 12.1 Assumptions
