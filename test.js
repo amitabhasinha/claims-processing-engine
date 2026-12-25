@@ -9,5 +9,8 @@ A.equal(run({ type: 'Scratch', dmgPx: 60000 }).act, 'Repaint');
 A.equal(run({ type: 'Shattered', dmgPx: 100 }).act, 'Replace');
 const cs = E.buildBook(20261218, Date.now(), E.DEF).claims;
 A.equal(cs.length, 49); A(cs.every(c => Number.isFinite(c.res.payable)));
+const want = ['stp', { life: 'inv', health: 'approve', motor: 'survey' }, 'reject', 'siu'];
+for (const l in E.TOUR) E.TOUR[l].forEach((r, i) => { const n = Date.now(), c = E.makeGen(r.seed, n)[l](r.s); c.id = 'X-1056'; c.fnol = n;
+  A.equal(E.evaluate(c, E.DEF, [], n).decision.code, want[i][l] || want[i], l + ' ' + r.s); });
 if (process.argv[2]) for (const c of cs) console.log([c.id, c.scn, c.res.decision.code, c.pol.id, c.line === 'motor' ? '' : c.res.payable].join(' '));
 else console.log('ok');

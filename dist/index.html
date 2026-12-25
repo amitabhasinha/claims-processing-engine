@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Unified claims engine V2</title>
-<meta name="claude:search" content="A working prototype of a claims processing engine for life, health and motor insurance, run on synthetic, anonymised data. Users watch claims flow through intake, triage, coverage, assessment and decision, open any claim to see every rule fired, approve or refer it under delegated authority, trace each claim clause by clause against its policy's limits and exclusions, register new claims and tune thresholds. Motor claims show a car diagram with damaged areas and a severity score per part that drives repair or replace. TCG Digital and mcube branded operations console in navy, blue and green, similar to an insurer's claims workbench.">
+<meta name="claude:search" content="A working prototype of a claims processing engine for life, health and motor insurance, run on synthetic, anonymised data. Users watch claims flow through intake, triage, coverage, assessment and decision, open any claim to see every rule fired, approve or refer it under delegated authority, trace each claim clause by clause against its policy's limits and exclusions, register new claims and tune thresholds. Motor claims show a car diagram with damaged areas and a severity score per part that drives repair or replace. Guided journeys for health, life and motor walk through auto approval, human approval, rejection and fraud referral. TCG Digital and mcube branded operations console in navy, blue and green, similar to an insurer's claims workbench.">
 <style>
 :root{color-scheme:light;--navy:#0F2864;--green:#047F64;--amber:#F4B64A;--mc:#5EC2EA;--bg:#F4F6F9;--p1:#fff;--p2:#EEF2F7;--ln:#D7DEE8;--ink:#14213D;--mu:#5B6576;--sky:#016AD6;--pink:#C62828}
 *{box-sizing:border-box;min-width:0}
@@ -42,7 +42,7 @@ pre,.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{text
   <div class="brand"><b>Unified claims engine V2</b><small>Built on mcube™ · life, health and motor · prototype on synthetic data</small></div>
   <label class="role" for="role">Acting as <select id="role"></select></label>
 </header>
-<nav class="navbar scroll" id="nav"><a href="#overview">Command centre</a><a href="#queue">Claims queue</a><a href="#policies">Policies</a><a href="#fnol">New claim</a><a href="#rules">Rules</a></nav>
+<nav class="navbar scroll" id="nav"><a href="#overview">Command centre</a><a href="#tours">Guided journeys</a><a href="#queue">Claims queue</a><a href="#policies">Policies</a><a href="#fnol">New claim</a><a href="#rules">Rules</a></nav>
 
 <main>
 <style>
@@ -179,7 +179,33 @@ details summary{cursor:pointer;color:var(--sky);font-weight:600;padding:10px 0;m
     </div>
   </div>
 </section>
+<style>
+.jrs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:20px}.jr{background:#fff;border:1px solid var(--ln);border-radius:12px;padding:20px;display:grid;gap:8px;align-content:start}
+.jr h2{font-size:24px;color:var(--navy);margin:0 0 4px}.jr button:not(.pri){text-align:left;background:#fff;display:grid;gap:0;font-weight:400}.jr button:not(.pri):hover{background:#F0F5FC}.jr button span{color:var(--mu);font-size:14px}.jr .pri{margin-top:6px;color:#fff}
+#jr-sum:not(:empty){margin-bottom:32px}
+#tour{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--navy);color:#fff;border-top:3px solid var(--amber);padding:12px max(5vw,16px) max(14px,env(safe-area-inset-bottom))}
+#tour .r1{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-bottom:8px}#t-line{font-weight:700}#t-var{display:flex;gap:6px;flex:1;overflow-x:auto}
+#t-var button,#t-exit,#t-back{background:transparent;color:#fff;border-color:rgba(255,255,255,.45)}#t-var button{flex:none;font-size:14px;padding:4px 12px;min-height:36px}#t-var button[aria-pressed=true]{background:#fff;color:var(--navy);border-color:#fff}#t-exit{min-height:36px;padding:4px 12px;font-size:14px}
+#t-st{list-style:none;display:flex;gap:4px;margin:0 0 10px;padding:0;font-size:13px;color:#B9C6DE}#t-st li{flex:1;border-top:4px solid rgba(255,255,255,.22);padding-top:3px}#t-st .done{border-color:var(--mc)}#t-st .now{border-color:var(--amber);color:#fff;font-weight:700}
+#tour .r2{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 28px;align-items:center}#t-h{font-size:19px;margin:0 0 2px;color:#fff}#t-x{margin:0;max-width:85ch;color:#E3EAF6}#t-n{font-size:13px;color:#B9C6DE;margin:0 0 6px;text-align:right}
+#tour .go{display:flex;gap:8px;justify-content:flex-end}#t-next{background:var(--amber);color:var(--navy);border-color:var(--amber)}
+#ring{position:fixed;z-index:15;pointer-events:none;border:4px solid var(--amber);border-radius:12px;box-shadow:0 0 0 9999px rgba(15,40,100,.34)}#tour[hidden],#ring[hidden]{display:none}
+.touring{padding-bottom:300px}
+@media(max-width:760px){.top .brand{flex-basis:100%}#t-line{flex:1}#t-var{order:3;flex-basis:100%}#tour .r2{grid-template-columns:minmax(0,1fr)}#t-st li{font-size:0}#t-st .now{font-size:13px;flex:2.5}#t-n{text-align:left}#t-next{flex:1}#t-x{font-size:15px}#t-h{font-size:17px}}
+</style>
+<section id="v-tours" class="view band">
+  <h1>Guided journeys</h1>
+  <p class="sub">Follow a claim from first notice to closure. Each journey covers four routes: approved by the engine, approved by a person, rejected, and referred for fraud. It uses the real screens and rules, and removes its sample claims when you leave.</p>
+  <div id="jr-sum"></div>
+  <div class="jrs" id="jr-list"></div>
+</section>
 </main>
+<div id="ring" hidden></div>
+<aside id="tour" hidden aria-label="Guided journey">
+  <div class="r1"><span id="t-line"></span><div id="t-var" role="group" aria-label="Route"></div><button type="button" id="t-exit">Exit</button></div>
+  <ol id="t-st"></ol>
+  <div class="r2"><div aria-live="polite"><h2 id="t-h"></h2><p id="t-x"></p></div><div><p id="t-n"></p><div class="go"><button type="button" id="t-back">Back</button><button type="button" id="t-next">Next</button></div></div></div>
+</aside>
 <footer class="foot"><span>TCG Digital Solutions LLC · Unified claims engine on mcube™ · V2 prototype</span><span>All people, policies, hospitals and garages are fictional</span></footer>
 
 <script>
@@ -825,7 +851,13 @@ function buildBook(seed, now, cfg) {
   }
   return { claims, gen: g };
 }
-if (typeof module !== 'undefined') module.exports = { DEF, ROLES, SCN, makeGen, evaluate, buildBook, settle, mact, depPct, assessPart, sevOf, fmt, dur, D, H, Y };
+/* guided journeys: a fixed seed per route, so each one always reaches the same outcome */
+const TOUR = {
+  life: [{ s: 'death-clean', seed: 149, why: 'All rules passed and the amount was under the automatic limit' }, { s: 'early', seed: 231, why: 'Early claim investigated, and above the handler\'s limit' }, { s: 'early-nd', seed: 155, why: 'Clause 5.1: illness not disclosed' }, { s: 'fraud', seed: 208, why: 'Fraud score above the referral limit' }],
+  health: [{ s: 'pa-cat', seed: 247, why: 'All rules passed at the agreed package rate' }, { s: 'exhaust', seed: 284, why: 'Clause 1.1: yearly cover nearly used up' }, { s: 'ped', seed: 319, why: 'Clause 3.2: waiting period not over' }, { s: 'outlier', seed: 356, why: 'Fraud score above the referral limit' }],
+  motor: [{ s: 'minor', seed: 393, why: 'All rules passed and photos were clear' }, { s: 'lowconf', seed: 430, why: 'Photos not clear enough for the AI' }, { s: 'before', seed: 467, why: 'Clause III.1: loss before the policy started' }, { s: 'staged', seed: 504, why: 'Fraud score above the referral limit' }]
+};
+if (typeof module !== 'undefined') module.exports = { TOUR, DEF, ROLES, SCN, makeGen, evaluate, buildBook, settle, mact, depPct, assessPart, sevOf, fmt, dur, D, H, Y };
 
 </script>
 <script>
@@ -942,7 +974,7 @@ const partOut = x => `${x.act} · ${fmt(x.cost + x.lab)}`;
 const partWhy = x => `${x.type}${x.src === 'photo' ? ` · ${x.dmgPx.toLocaleString('en-IN')} of ${x.partPx.toLocaleString('en-IN')} px · AI confidence ${Math.round(x.conf * 100)}%` : ''} · ${x.why}${x.dep ? ` · ${x.dep}% depreciation` : ''}`;
 function dmgCard(c) {
   const pl = c.res.extra.parts, open = c.res.decision.code === 'survey', cap = c.cap, lim = S.cfg.sevMax;
-  return `<div class="card"><h2>Damage and severity (MOT-06, MOT-08)<span class="mc">AI Assist</span></h2>
+  return `<div class="card" data-k="dmg"><h2>Damage and severity (MOT-06, MOT-08)<span class="mc">AI Assist</span></h2>
     <div class="dmg">${carSvg(pl)}<div><p>${esc(c.pol.vehicle)}, ${c.pol.age.toFixed(1)} years, IDV ${fmt(c.pol.idv)}${c.garage ? `, at ${esc(c.garage.n)}` : ''}. Blue is the part found, red the share of it that is damaged.</p>${cap ? `<p><b>Guided capture</b>, stamped ${cap.km} km from the reported place</p><div class="shots">${SHOTS.map((s, i) => { const ok = i < cap.shots || c.st.surveyDone; return `<span class="${ok ? '' : 'no'}">${s}${ok ? '' : ': retake'}</span>`; }).join('')}</div>` : ''}</div></div>
     ${open ? '<p style="margin:0 0 8px"><b>Inspection open.</b> Correct a severity if the photos misjudge it; the action and cost follow. Then complete the inspection above.</p>' : ''}
     ${pl.map((x, i) => `<div class="pt"><span><b>${esc(x.p)}</b>${x.sev === null ? '' : ` · severity <b id="sv-${i}">${x.sev.toFixed(2)}</b>`}</span><span id="so-${i}">${partOut(x)}</span>${x.sev === null ? '' : open ? `<input type="range" id="sr-${i}" data-sev="${i}" data-id="${c.id}" min="0.02" max="1" step="0.01" value="${x.sev.toFixed(2)}" aria-label="Severity of ${esc(x.p)}">` : `<span class="bar ${x.sev > lim ? 'hot' : ''}"><i style="width:${Math.round(x.sev * 100)}%"></i>${x.type === 'Dent' ? `<u style="left:${lim * 100}%"></u>` : ''}</span>`}<small id="sw-${i}">${esc(partWhy(x))}</small></div>`).join('')}
@@ -954,11 +986,11 @@ function sevDraft(c) {
 function panel(c) {
   const x = c.res.extra, r = role();
   if (c.line === 'life') {
-    return `<div class="card"><h2>Beneficiaries (LIF-05)</h2><table><thead><tr><th>Nominee</th><th>Relationship</th><th class="n">Share</th><th class="n">Amount</th></tr></thead><tbody>${c.pol.nominees.map(n => `<tr><td>${esc(n.n)}</td><td>${esc(n.rel)}</td><td class="n">${n.share}%</td><td class="n">${fmt(c.res.payable * n.share / 100)}</td></tr>`).join('')}</tbody></table></div>`;
+    return `<div class="card" data-k="benef"><h2>Beneficiaries (LIF-05)</h2><table><thead><tr><th>Nominee</th><th>Relationship</th><th class="n">Share</th><th class="n">Amount</th></tr></thead><tbody>${c.pol.nominees.map(n => `<tr><td>${esc(n.n)}</td><td>${esc(n.rel)}</td><td class="n">${n.share}%</td><td class="n">${fmt(c.res.payable * n.share / 100)}</td></tr>`).join('')}</tbody></table></div>`;
   }
   if (c.line === 'health') {
     const dx = DX[c.dxKey];
-    return `<div class="card"><h2>Bill audit (HLT-16)</h2><p class="tiny" style="margin:0 0 8px">${esc(c.hosp.n)} · ${c.los} day${c.los === 1 ? '' : 's'} · room ${fmt(c.rate)} a day · ${r.clin ? `${esc(dx.code)} ${esc(dx.n)}` : 'diagnosis masked for your role'}</p><div class="scroll"><table><thead><tr><th>Item</th><th class="n">Billed</th><th class="n">Deducted</th><th>Reason</th></tr></thead><tbody>${x.lines.map(l => `<tr><td>${esc(l.cat)}</td><td class="n">${fmt(l.amt)}</td><td class="n">${l.ded ? fmt(-l.ded) : ''}</td><td>${esc(l.why)}</td></tr>`).join('')}</tbody></table></div></div>`;
+    return `<div class="card" data-k="bill"><h2>Bill audit (HLT-16)</h2><p class="tiny" style="margin:0 0 8px">${esc(c.hosp.n)} · ${c.los} day${c.los === 1 ? '' : 's'} · room ${fmt(c.rate)} a day · ${r.clin ? `${esc(dx.code)} ${esc(dx.n)}` : 'diagnosis masked for your role'}</p><div class="scroll"><table><thead><tr><th>Item</th><th class="n">Billed</th><th class="n">Deducted</th><th>Reason</th></tr></thead><tbody>${x.lines.map(l => `<tr><td>${esc(l.cat)}</td><td class="n">${fmt(l.amt)}</td><td class="n">${l.ded ? fmt(-l.ded) : ''}</td><td>${esc(l.why)}</td></tr>`).join('')}</tbody></table></div></div>`;
   }
   if (x.parts && x.parts.length) return dmgCard(c);
   if (c.victim) {
@@ -975,7 +1007,7 @@ function panel(c) {
 const RES_HOT = ['Excluded', 'Breached', 'Not paid'], RES_MUT = ['Not triggered', 'Not tested'];
 const resChip = r => RES_HOT.includes(r) ? `<span class="chip hot">${esc(r)}</span>` : r === 'Applied' ? `<span class="chip ok">${esc(r)}</span>` : RES_MUT.includes(r) ? `<span class="res mut">${esc(r)}</span>` : `<span class="chip">${esc(r)}</span>`;
 const WN = { life: WORDING.life, health: WORDING.health, motor: WORDING.motor };
-function clauseRows(cls) { return cls.map(x => `<tr><td><b>${esc(x.no)}</b> ${esc(x.n)}<br><span class="tiny">${esc(x.t)}</span></td><td>${esc(x.def)}</td><td>${esc(x.obs)}</td><td>${resChip(x.r)}</td></tr>`).join(''); }
+function clauseRows(cls) { return cls.map(x => `<tr data-cl="${esc(x.no)}"><td><b>${esc(x.no)}</b> ${esc(x.n)}<br><span class="tiny">${esc(x.t)}</span></td><td>${esc(x.def)}</td><td>${esc(x.obs)}</td><td>${resChip(x.r)}</td></tr>`).join(''); }
 function policyTrace(c) {
   const cls = c.res.clauses, W = WN[c.line];
   const on = cls.filter(x => !RES_MUT.includes(x.r)), off = cls.filter(x => RES_MUT.includes(x.r));
@@ -1030,13 +1062,13 @@ function rClaim(id) {
   <div class="band"><div class="cgrid">
     <div><h2>Engine trace</h2>${trace(c)}</div>
     <div>
-      <div class="card"><h2>Fraud score (CMN-24)<span class="mc">AI 2.0 Workbench</span></h2><div class="gauge"><b>${res.fraud.score}</b><span class="tiny" style="margin:0">of 100 · refer at ${S.cfg.fraudRefer}</span></div><span class="bar ${res.fraud.score >= S.cfg.fraudWarn ? 'hot' : ''}"><i style="width:${res.fraud.score}%"></i></span>
+      <div class="card" data-k="fraud"><h2>Fraud score (CMN-24)<span class="mc">AI 2.0 Workbench</span></h2><div class="gauge"><b>${res.fraud.score}</b><span class="tiny" style="margin:0">of 100 · refer at ${S.cfg.fraudRefer}</span></div><span class="bar ${res.fraud.score >= S.cfg.fraudWarn ? 'hot' : ''}"><i style="width:${res.fraud.score}%"></i></span>
         ${res.fraud.drivers.length ? `<table style="margin-top:10px"><tbody>${res.fraud.drivers.map(([t, w]) => `<tr><td>${esc(t)}</td><td class="n">+${w}</td></tr>`).join('')}</tbody></table>` : '<p class="tiny">No risk drivers found.</p>'}</div>
-      <div class="card"><h2>Calculation</h2><table><tbody>${res.rows.filter(r => r[1] !== 0 || r[0].includes('higher')).map(r => `<tr><td>${esc(r[0])}</td><td class="n">${r[1] ? fmt(r[1]) : ''}</td></tr>`).join('')}<tr><td><b>${c.line === 'motor' && (c.victim || c.injury) ? 'Reserve' : 'Payable'}</b></td><td class="n"><b>${fmt(res.payable)}</b></td></tr></tbody></table></div>
+      <div class="card" data-k="calc"><h2>Calculation</h2><table><tbody>${res.rows.filter(r => r[1] !== 0 || r[0].includes('higher')).map(r => `<tr><td>${esc(r[0])}</td><td class="n">${r[1] ? fmt(r[1]) : ''}</td></tr>`).join('')}<tr><td><b>${c.line === 'motor' && (c.victim || c.injury) ? 'Reserve' : 'Payable'}</b></td><td class="n"><b>${fmt(res.payable)}</b></td></tr></tbody></table></div>
       ${panel(c)}
       <div class="card"><h2>Documents (CMN-06, CMN-07)<span class="mc">Document AI</span></h2><table><tbody>${c.docs.map(x => { const ok = x.ok || c.st.docsOk; return `<tr><td>${esc(x.n)}</td><td>${ok ? `<span class="chip ok">Received</span>` : `<span class="chip hot">Missing</span>`}</td><td class="n">${ok ? Math.round((x.ok ? x.conf : 0.99) * 100) + '%' : ''}</td></tr>`; }).join('')}</tbody></table></div>
       <div class="card"><h2>Claim summary (CMN-22)<span class="mc">Hybrid GenAI Search</span></h2><p style="margin:0">${esc(summary)}</p><p class="tiny">Templated in this prototype; on mcube, Hybrid GenAI Search (RAG plus knowledge graph) drafts it with citations to the claim file and clauses.</p></div>
-      <div class="card"><h2>Audit trail (CMN-36)</h2><ul class="audit">${c.audit.slice().reverse().map(a => `<li>${esc(a.what)}<br><span>${esc(a.who)} · ${when(a.t)}</span></li>`).join('')}</ul></div>
+      <div class="card" data-k="audit"><h2>Audit trail (CMN-36)</h2><ul class="audit">${c.audit.slice().reverse().map(a => `<li>${esc(a.what)}<br><span>${esc(a.who)} · ${when(a.t)}</span></li>`).join('')}</ul></div>
     </div></div></div>`;
 }
 
@@ -1079,8 +1111,9 @@ function fnPol() {
 function fnRun(e) {
   e.preventDefault();
   gen = gen || makeGen(Date.now() % 1e9, Date.now());
+  if (T.on && T.steps[T.i].act === 'run') tourForm();
   const l = S.fnLine, s = $('fn-scn').value, now = Date.now();
-  const g = makeGen((now % 1e9) | 0, now);
+  const g = makeGen(T.on ? spec().seed : (now % 1e9) | 0, now);
   const c = g[l](s);
   const pid = $('fn-pol').value;
   if (pid) c.pol = JSON.parse(JSON.stringify(S.claims.find(x => x.pol.id === pid).pol));
@@ -1149,17 +1182,209 @@ function rRules() {
 }
 function rProj() {
   const cfg = draft();
-  $('ru-proj').innerHTML = '<h2>Straight-through rate on the current book</h2><p class="tiny" style="margin:0 0 6px">Light bar: live rules. Pink bar: your draft.</p>' + ['life', 'health', 'motor'].map(l => {
+  $('ru-proj').innerHTML = '<h2>Straight-through rate on the current book</h2><p class="tiny" style="margin:0 0 6px">Blue bar: live rules. Red bar: your draft.</p>' + ['life', 'health', 'motor'].map(l => {
     const a = stpShare(S.cfg, l), b = stpShare(cfg, l);
     return `<div class="row"><b>${LN[l]}</b><span class="bar"><i style="width:${a}%"></i></span><span>${a}%</span></div><div class="row"><span></span><span class="bar hot"><i style="width:${b}%"></i></span><span>${b}%${b !== a ? (b > a ? ' ↑' : ' ↓') : ''}</span></div>`;
   }).join('');
+}
+
+/* ---------- guided journeys ----------
+   Each journey drives the real screens: it registers a fresh claim, runs the engine and presses the real buttons.
+   It uses the default rules and its own claims, and puts everything back when it ends. */
+const VAR = [['auto', 'Auto approval'], ['human', 'Human approval'], ['reject', 'Rejection'], ['fraud', 'Fraud referral']];
+const JST = ['Intake', 'Triage', 'Coverage', 'Assessment', 'Decision', 'Closure'];
+const JN = { life: 'Life', health: 'Health', motor: 'Motor (auto)' };
+const low = s => /^[A-Z][a-z]/.test(s) ? s[0].toLowerCase() + s.slice(1) : s;
+const T = { on: false, line: '', v: 0, i: 0, steps: [], ids: {}, snap: [], sum: [], saved: null };
+const tc = () => S.claims.find(c => c.id === T.ids[T.v]);
+const rn = k => ROLES.find(r => r.k === k).n;
+const spec = () => TOUR[T.line][T.v];
+const score = c => c.res.fraud.score;
+const roleStep = (k, sel, x) => ({ st: 4, act: 'role', role: k, go: 'claim', sel, b: `Switch to ${rn(k)}`, t: `Hand over to the ${low(rn(k))}`, x });
+
+function buildSteps(l, v) {
+  const sc = TOUR[l][v].s, name = SCN[l].find(x => x[0] === sc)[1];
+  const intake = {
+    life: ['A nominee reports a death from the mobile app, and the documents are uploaded.', 'A family reports a death less than three years after the policy was bought.', 'Another early death claim arrives. This time the medical history will not match the proposal form.', 'A death claim arrives from a nominee who is not a family member.'],
+    health: ['A hospital asks for cashless approval before a cataract operation.', 'A member asks to be repaid for a hip operation, but most of the year\'s cover is already used.', 'A member claims for treatment of diabetes, a condition declared when the policy was bought.', 'A hospital sends a discharge bill for a pneumonia patient who stayed twice as long as usual.'],
+    motor: ['A driver reports minor front damage and takes guided photos in the app.', 'A driver reports rear and door damage, but some of the photos are poor.', 'A driver reports damage from an accident that happened before the policy started.', 'A driver reports a single-car accident at night, days after buying the policy.']
+  }[l][v];
+  const P = [
+    { st: 0, act: 'run', go: 'fnol', sel: '#fn-form', b: 'Run through engine', t: 'Register the claim', x: () => `${intake} The scenario "${name}" is already chosen. The policy and amounts are generated for you.` },
+    { st: 1, go: 'fnol', sel: '#fn-run .stg[data-i="1"]', t: 'The engine scores and routes the claim', x: c => `Claim ${c.id} is registered and its ${low(c.res.clock.label)} is running. The fraud score is ${score(c)} out of 100, and the claim goes to the ${c.res.route} desk.` }
+  ];
+  const cover = (sel, t, x) => P.push({ st: 2, go: 'claim', sel, t, x });
+  const add = o => P.push({ go: 'claim', ...o });
+  const audit = x => add({ st: 5, sel: '[data-k="audit"]', t: 'Closed, with a full record', x });
+  const panel = { life: '[data-k="benef"]', health: '[data-k="bill"]', motor: '[data-k="dmg"]' }[l];
+
+  if (v === 0) {
+    cover('.ptrace', 'Every policy clause is checked', c => `${c.res.clauses.filter(x => !RES_MUT.includes(x.r)).length} clauses of policy ${c.pol.id} apply to this claim, and none is against it. Each row shows what the policy says and what was found.`);
+    add({ st: 3, sel: panel, t: { life: 'Who should be paid', health: 'The bill is audited line by line', motor: 'The damage is measured' }[l], x: {
+      life: c => `The nominee on file is ${c.pol.nominees[0].n} (${c.pol.nominees[0].rel.toLowerCase()}), whose identity and bank account are verified.`,
+      health: c => `Each line is checked against the hospital's agreed rates and the list of items the policy never pays for. This operation has a fixed package rate.`,
+      motor: c => `${c.res.extra.parts.map(x => `${x.p}: ${x.act.toLowerCase()}`).join('. ')}. The severity score and the type of damage decide each action.`
+    }[l] });
+    add({ st: 4, sel: '[data-k="calc"]', t: 'The amount is calculated', x: c => `The engine works out ${fmt(c.res.payable)}. That is under the ${fmt(S.cfg.stp[l])} limit for automatic payment.` });
+    add({ st: 4, sel: '#v-claim .hero', t: 'Approved with no manual work', x: c => `Every rule passed, the amount is under the limit and the fraud score is low, so the engine approved and paid the claim itself.` });
+    audit(c => `The trail shows who did what and when. Here the only actor after intake is the engine, which paid ${fmt(c.res.payable)}.`);
+  }
+  if (v === 1 && l === 'life') {
+    cover('tr[data-cl="5.1"]', 'The policy is still contestable', c => `The death came within ${S.cfg.contestYears} years of issue, so clause 5.1 applies. The insurer may check what was declared at the start.`);
+    add({ st: 3, act: 'inv', sel: '#v-claim .acts', b: 'File the investigation report', t: 'A field investigation is needed', x: () => 'The engine will not decide yet. An investigator checks hospital records and the circumstances. In this case the report finds nothing undisclosed.' });
+    add({ st: 4, sel: '#v-claim .acts', t: 'The amount is above the handler\'s limit', x: c => `The report is clean, but ${fmt(c.res.payable)} is more than a claims handler may approve. The engine names the role that can.` });
+    P.push(roleStep('senior', '.role', () => 'Approval limits are enforced by role. The senior approver can decide claims up to ₹25,00,000.'));
+    add({ st: 4, act: 'approve', role: 'senior', sel: '#v-claim .acts', b: 'Approve and pay', t: 'A person approves', x: c => `The senior approver sees the clauses, the report and the calculation, and approves ${fmt(c.res.payable)}.` });
+    audit(() => 'The trail keeps the investigation and the approval, with the role that made each decision.');
+  }
+  if (v === 1 && l === 'health') {
+    cover('tr[data-cl="1.1"]', 'The cover is nearly used up', c => `Clause 1.1 sets the yearly limit. Only ${fmt(c.pol.si - c.pol.used)} is left, which is less than this bill.`);
+    add({ st: 3, sel: panel, t: 'The bill is audited, with the diagnosis hidden', x: () => 'The claims handler sees amounts and deductions, but not the diagnosis. Medical details are only for clinical roles.' });
+    add({ st: 3, sel: '[data-k="calc"]', t: 'The payment is capped', x: c => `The bill is reduced to what the policy still covers: ${fmt(c.res.payable)}. A capped claim is never paid automatically.` });
+    add({ st: 4, sel: '#v-claim .acts', t: 'The engine asks for a medical decision', x: () => 'The handler has no button to approve this claim. It needs a medical officer.' });
+    P.push(roleStep('medical', '.role', () => 'When the role changes, the medical details appear.'));
+    add({ st: 4, act: 'approve', role: 'medical', sel: '#v-claim .acts', b: 'Approve and pay', t: 'A person approves', x: c => `The medical officer reviews the diagnosis and stay, agrees the treatment was needed, and approves ${fmt(c.res.payable)}.` });
+    audit(() => 'The trail shows that a medical officer approved this claim, not the engine.');
+  }
+  if (v === 1 && l === 'motor') {
+    cover('.ptrace', 'The policy covers this loss', () => 'The accident is inside the policy period and the licence is valid. No clause is against the claim.');
+    add({ st: 3, sel: '.shots', t: 'Two photos are not good enough', x: () => 'Two of the ten guided shots must be retaken and the AI is not confident, so the engine asks for a live video inspection.' });
+    add({ st: 3, act: 'sev', sel: '.pt:has(#sr-2)', b: 'Raise the severity to 0.60', t: 'The inspector corrects the AI', x: c => `The AI scored the door ${sevOf(c.parts[2]).toFixed(2)}, just under the ${S.cfg.sevMax} limit, so it suggested a repair. On video the dent is deep. Drag the slider, or let the journey do it.` });
+    add({ st: 3, act: 'survey', keepSev: true, sel: '#v-claim .acts', b: 'Complete live video inspection', t: 'Repair becomes replace', x: () => 'The action and cost for the door have changed. Completing the inspection saves the correction and recalculates the claim.' });
+    add({ st: 4, act: 'approve', role: 'handler', sel: '#v-claim .acts', b: 'Approve and pay', t: 'A person approves', x: c => `The new amount is ${fmt(c.res.payable)}. It is within the claims handler's limit, so the handler approves it.` });
+    audit(() => 'The trail keeps the severity correction and the approval. Corrections like this can be used to retrain the AI.');
+  }
+  if (v === 2) {
+    const cl = { life: '5.1', health: '3.2', motor: 'III.1' }[l];
+    cover(`tr[data-cl="${cl}"]`, `Clause ${cl} is against the claim`, {
+      life: () => 'The investigation found diabetes treatment two years before the proposal. It was not disclosed, and the policy is still contestable.',
+      health: c => `Diabetes was declared as a pre-existing condition. The policy has a ${S.cfg.pedMonths}-month waiting period that has not ended.`,
+      motor: () => 'The accident happened before the policy start time, so it is outside the period of insurance.'
+    }[l]);
+    add({ st: 3, sel: '.stg[data-i="' + (l === 'life' ? 3 : 2) + '"]', t: 'The finding is recorded as evidence', x: () => 'The failed check carries its requirement number and links to the exact policy clause, so the reason can be explained to the customer.' });
+    add({ st: 4, sel: '#v-claim .acts', t: 'The engine recommends, but cannot reject', x: () => 'No rule or AI model can reject a claim. The handler cannot either: only the claims review committee can.' });
+    P.push(roleStep('committee', '.role', () => 'The committee can uphold the recommendation or overturn it.'));
+    add({ st: 4, act: 'uphold', role: 'committee', sel: '#v-claim .acts', b: 'Uphold repudiation', t: 'A person rejects', x: () => 'The committee agrees with the clause and the evidence, and upholds the rejection.' });
+    audit(() => 'The claim is closed as repudiated. The customer\'s letter gives the reason and explains how to complain or go to the ombudsman.');
+  }
+  if (v === 3) {
+    cover('.ptrace', 'The clauses alone look fine', () => 'No policy clause is against this claim, so a check of the policy alone would miss the problem.');
+    add({ st: 3, sel: '[data-k="fraud"]', t: 'The warning signs add up', x: c => `${c.res.fraud.drivers.slice(0, 3).map(d => d[0]).join('. ')}. Together with the other checks they give ${score(c)} out of 100, and ${S.cfg.fraudRefer} is enough for a referral.` });
+    add({ st: 4, sel: '#v-claim .acts', t: 'Payment is blocked', x: () => 'The claim is with the special investigations unit (SIU). No one else can approve it while the referral is open.' });
+    P.push(roleStep('siu', '.role', () => 'An investigator can clear the claim or confirm the fraud. A high score is a reason to look, not proof.'));
+    add({ st: 4, act: 'siu-confirm', role: 'siu', sel: '#v-claim .acts', b: 'Confirm fraud and repudiate', t: 'A person decides', x: () => 'In this example the investigation confirms the fraud, so the investigator closes the claim without payment.' });
+    audit(() => 'The outcome is recorded and can be fed back to improve the fraud models.');
+  }
+  return P;
+}
+
+function tourSnap() { return JSON.stringify({ role: S.role, claim: tc() || null }); }
+function tourRestore(s) {
+  const d = JSON.parse(s), id = T.ids[T.v];
+  S.role = d.role; $('role').value = d.role;
+  const k = S.claims.findIndex(c => c.id === id);
+  if (d.claim) { if (k >= 0) S.claims[k] = d.claim; else S.claims.unshift(d.claim); }
+  else if (k >= 0) { S.claims.splice(k, 1); delete T.ids[T.v]; }
+}
+function tourDrop() { const ids = Object.values(T.ids); S.claims = S.claims.filter(c => !ids.includes(c.id)); T.ids = {}; }
+function tourStart(line, v = 0) {
+  if (!T.on) T.saved = { cfg: S.cfg, role: S.role };
+  if (!T.on || T.line !== line) { tourDrop(); T.sum = []; }
+  else if (T.ids[v]) { S.claims = S.claims.filter(c => c.id !== T.ids[v]); delete T.ids[v]; }
+  Object.assign(T, { on: true, line, v, i: 0, snap: [] });
+  S.cfg = JSON.parse(JSON.stringify(DEF)); S.role = 'handler'; $('role').value = 'handler';
+  T.steps = buildSteps(line, v);
+  document.body.classList.add('touring'); $('tour').hidden = false;
+  tourShow();
+}
+function tourEnd() {
+  if (!T.on) return;
+  tourDrop(); S.cfg = T.saved.cfg; S.role = T.saved.role; $('role').value = S.role;
+  T.on = false; document.body.classList.remove('touring'); $('tour').hidden = true; $('ring').hidden = true;
+  $('fn-run').innerHTML = ''; fnFields();
+  if (location.hash === '#tours') route(); else location.hash = 'tours';
+}
+function tourForm() {
+  S.fnLine = T.line; document.querySelectorAll('.seg button').forEach(x => x.setAttribute('aria-pressed', x.dataset.line === T.line));
+  fnFields(); $('fn-scn').value = spec().s; $('fn-ch').value = T.line === 'health' && T.v !== 1 && T.v !== 2 ? 'Partner API' : 'Mobile app';
+}
+function tourSev() { const e = $('sr-2'); if (e && +e.value <= S.cfg.sevMax) { e.value = 0.6; e.dispatchEvent(new Event('input', { bubbles: true })); } }
+function tourShow(back) {
+  const s = T.steps[T.i], c = tc();
+  if (!back) T.snap[T.i] = tourSnap();
+  const want = s.go === 'claim' ? 'claim-' + T.ids[T.v] : s.go;
+  T.moving = true;
+  if (location.hash.slice(1) !== want) { history.replaceState(null, '', '#' + want); route(); }
+  else if (back) route();
+  if (s.act === 'run') { $('fn-run').innerHTML = ''; tourForm(); }
+  if (s.keepSev) tourSev();
+  T.moving = false;
+  $('t-line').textContent = JN[T.line] + ' journey';
+  $('t-var').innerHTML = VAR.map(([, n], i) => `<button type="button" data-tv="${i}" aria-pressed="${i === T.v}">${T.sum[i] ? '✓ ' : ''}${n}</button>`).join('');
+  { const p = $('t-var').querySelector('[aria-pressed=true]'); $('t-var').scrollLeft = p.offsetLeft - $('t-var').offsetLeft - 8; }
+  $('t-st').innerHTML = JST.map((n, i) => `<li class="${i === s.st ? 'now' : i < s.st ? 'done' : ''}"${i === s.st ? ' aria-current="step"' : ''}>${n}</li>`).join('');
+  $('t-h').textContent = s.t; $('t-x').textContent = s.x(c);
+  const last = T.i === T.steps.length - 1;
+  if (last) T.sum[T.v] = { id: c.id, type: c.type, out: c.status, who: { auto: 'Engine', human: T.line === 'life' ? 'Senior approver' : T.line === 'health' ? 'Medical officer' : 'Claims handler', reject: 'Claims review committee', fraud: 'SIU investigator' }[VAR[T.v][0]], amt: c.paid ? fmt(c.res.payable) : 'Not paid', why: spec().why };
+  $('t-n').textContent = `Step ${T.i + 1} of ${T.steps.length} · acting as ${low(role().n)}`;
+  $('t-back').disabled = T.i === 0;
+  $('t-next').textContent = s.b || (!last ? 'Next' : T.v < 3 ? 'Next: ' + VAR[T.v + 1][1].toLowerCase() : 'Finish');
+  const el = document.querySelector(s.sel);
+  if (el) { const nav = $('nav').offsetHeight, room = innerHeight - nav - $('tour').offsetHeight, r = el.getBoundingClientRect(); const y = scrollY + r.top - nav - Math.max(14, (room - r.height) / 2); scrollTo({ top: Math.max(0, y), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
+}
+function tourAdvance() {
+  if (T.i < T.steps.length - 1) { T.i++; tourShow(); }
+  else if (T.v < 3) tourStart(T.line, T.v + 1);
+  else tourEnd();
+}
+function tourPress(s) {
+  if (s.act === 'run') { $('fn-form').requestSubmit(); return true; }
+  if (s.act === 'role') { $('role').value = s.role; $('role').dispatchEvent(new Event('change')); return true; }
+  if (s.act === 'sev') { if (!$('sr-2')) return false; tourSev(); tourAdvance(); return true; }
+  const b = location.hash === '#claim-' + T.ids[T.v] && document.querySelector(`#v-claim [data-act="${s.act}"]`);
+  if (!b) return false;
+  b.click(); return true;
+}
+function tourNext() {
+  const s = T.steps[T.i];
+  if (!s.act) { if (location.hash.slice(1).startsWith(s.go)) tourAdvance(); else tourShow(true); return; }
+  /* someone wandered off or pressed something else: put this step back, then carry on */
+  if (!tourPress(s)) { tourRestore(T.snap[T.i]); tourShow(true); tourPress(s); }
+}
+function tourBack() { if (!T.i) return; T.i--; tourRestore(T.snap[T.i]); tourShow(true); }
+function tourDid(a, id) { const s = T.on && T.steps[T.i]; if (s && s.act === a && (id === undefined || id === T.ids[T.v])) tourAdvance(); }
+function tourRing() {
+  const el = T.on && document.querySelector(T.steps[T.i].sel), r = el && el.getBoundingClientRect(), g = $('ring');
+  g.hidden = !r || !r.width;
+  if (!g.hidden) g.style.cssText = `left:${Math.max(3, r.left - 6)}px;top:${r.top - 6}px;width:${Math.min(innerWidth - 6 - Math.max(0, r.left - 6), r.width + 12)}px;height:${r.height + 12}px`;
+  requestAnimationFrame(tourRing);
+}
+function rTours() {
+  const done = T.sum.some(Boolean) && T.line;
+  $('jr-sum').innerHTML = done ? `<h2>${JN[T.line]} journey: what you saw</h2><div class="scroll"><table class="stack"><thead><tr><th>Route</th><th>Claim</th><th>Outcome</th><th>Decided by</th><th class="n">Paid</th><th>Why</th></tr></thead><tbody>${VAR.map(([, n], i) => T.sum[i] ? `<tr><td><b>${n}</b></td><td>${esc(T.sum[i].id)} · ${esc(T.sum[i].type)}</td><td>${stChip(T.sum[i].out)}</td><td>${esc(T.sum[i].who)}</td><td class="n">${T.sum[i].amt}</td><td>${esc(T.sum[i].why)}</td></tr>` : '').join('')}</tbody></table></div>` : '';
+  $('jr-list').innerHTML = ['health', 'life', 'motor'].map(l => `<article class="jr"><h2>${JN[l]}</h2>${VAR.map(([, n], i) => `<button type="button" data-tour="${l}" data-v="${i}"><b>${n}</b><span>${esc(SCN[l].find(x => x[0] === TOUR[l][i].s)[1])}</span></button>`).join('')}<button type="button" class="pri" data-tour="${l}" data-v="0">Start the ${l === 'motor' ? 'motor' : l} journey</button></article>`).join('');
+}
+function tourInit() {
+  document.addEventListener('click', e => {
+    const s = e.target.closest('[data-tour]'); if (s) { tourStart(s.dataset.tour, +s.dataset.v); return; }
+    const v = e.target.closest('[data-tv]'); if (v) { tourStart(T.line, +v.dataset.tv); return; }
+    const b = e.target.closest('[data-act]'); if (T.on && b) tourDid(b.dataset.act, b.dataset.id);
+  });
+  $('fn-form').addEventListener('submit', () => { if (T.on) { T.ids[T.v] = S.claims[0].id; tourDid('run'); } });
+  $('role').addEventListener('change', () => { const s = T.on && T.steps[T.i]; if (s && s.act === 'role' && $('role').value === s.role) tourAdvance(); });
+  $('t-next').addEventListener('click', tourNext); $('t-back').addEventListener('click', tourBack); $('t-exit').addEventListener('click', tourEnd);
+  addEventListener('keydown', e => {
+    if (!T.on || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
+    if (e.key === 'Escape') tourEnd(); if (e.key === 'ArrowRight') tourNext(); if (e.key === 'ArrowLeft') tourBack();
+  });
+  tourRing();
 }
 
 /* ---------- router ---------- */
 function route() {
   const h = location.hash.slice(1) || 'overview';
   if (h.startsWith('cl-')) { const id = h.slice(3); if (!$('cl-' + id)) { location.hash = 'claim-' + id; return; } $('cl-' + id).scrollIntoView(); return; }
-  const v = h.startsWith('claim-') ? 'claim' : h.startsWith('policy-') ? 'policy' : ['overview', 'queue', 'fnol', 'rules', 'policies'].includes(h) ? h : 'overview';
+  const v = h.startsWith('claim-') ? 'claim' : h.startsWith('policy-') ? 'policy' : ['overview', 'queue', 'fnol', 'rules', 'policies', 'tours'].includes(h) ? h : 'overview';
   document.querySelectorAll('.view').forEach(x => x.classList.toggle('on', x.id === 'v-' + v));
   document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + (v === 'claim' ? 'queue' : v === 'policy' ? 'policies' : v)));
   if (v === 'overview') rOverview();
@@ -1169,6 +1394,7 @@ function route() {
   if (v === 'policies') rPolicies();
   if (v === 'fnol' && !$('fn-scn').options.length) fnFields();
   if (v === 'rules') rRules();
+  if (v === 'tours') rTours();
   if (v !== 'fnol') scrollTo(0, 0);
 }
 
@@ -1203,6 +1429,7 @@ function init() {
     const v = { age: +$('mv-age').value, monthly: +$('mv-inc').value, emp: $('mv-emp').value, married: $('mv-mar').value === '1', dep: +$('mv-dep').value };
     $('mv-out').textContent = fmt(mact(v, new Date().getFullYear()).total);
   });
+  tourInit();
   addEventListener('hashchange', route);
   setInterval(() => { const h = location.hash.slice(1) || 'overview'; if (h === 'overview') rOverview(); if (h === 'queue') rQueue(); if (h.startsWith('claim-')) { const c = S.claims.find(x => x.id === h.slice(6)); const el = $('c-clock'); if (c && el) el.textContent = clockTxt(clk(c)); } }, 30000);
   route();
@@ -1214,7 +1441,7 @@ function start(data) {
   S.role = data.role || 'handler';
   S.claims = data.claims && data.claims.length ? data.claims : buildBook(20261218, Date.now(), S.cfg).claims;
   S.claims.forEach(c => { if (!c.res || !c.res.clauses) c.res = evaluate(c, S.cfg, S.claims, Date.now()); });
-  if (hot && hot.snapshot) hot.snapshot(() => ({ cfg: S.cfg, claims: S.claims, role: S.role }));
+  if (hot && hot.snapshot) hot.snapshot(() => ({ cfg: T.on ? T.saved.cfg : S.cfg, claims: S.claims.filter(c => !Object.values(T.ids).includes(c.id)), role: T.on ? T.saved.role : S.role }));
   init();
 }
 if (hot && hot.ready) hot.ready(start); else start(hot && hot.data);

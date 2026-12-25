@@ -640,4 +640,10 @@ function buildBook(seed, now, cfg) {
   }
   return { claims, gen: g };
 }
-if (typeof module !== 'undefined') module.exports = { DEF, ROLES, SCN, makeGen, evaluate, buildBook, settle, mact, depPct, assessPart, sevOf, fmt, dur, D, H, Y };
+/* guided journeys: a fixed seed per route, so each one always reaches the same outcome */
+const TOUR = {
+  life: [{ s: 'death-clean', seed: 149, why: 'All rules passed and the amount was under the automatic limit' }, { s: 'early', seed: 231, why: 'Early claim investigated, and above the handler\'s limit' }, { s: 'early-nd', seed: 155, why: 'Clause 5.1: illness not disclosed' }, { s: 'fraud', seed: 208, why: 'Fraud score above the referral limit' }],
+  health: [{ s: 'pa-cat', seed: 247, why: 'All rules passed at the agreed package rate' }, { s: 'exhaust', seed: 284, why: 'Clause 1.1: yearly cover nearly used up' }, { s: 'ped', seed: 319, why: 'Clause 3.2: waiting period not over' }, { s: 'outlier', seed: 356, why: 'Fraud score above the referral limit' }],
+  motor: [{ s: 'minor', seed: 393, why: 'All rules passed and photos were clear' }, { s: 'lowconf', seed: 430, why: 'Photos not clear enough for the AI' }, { s: 'before', seed: 467, why: 'Clause III.1: loss before the policy started' }, { s: 'staged', seed: 504, why: 'Fraud score above the referral limit' }]
+};
+if (typeof module !== 'undefined') module.exports = { TOUR, DEF, ROLES, SCN, makeGen, evaluate, buildBook, settle, mact, depPct, assessPart, sevOf, fmt, dur, D, H, Y };

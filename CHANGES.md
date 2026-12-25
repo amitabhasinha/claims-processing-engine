@@ -4,4 +4,5 @@
 - Guided capture (mcube Mobility) and photo forensics checks
 - Live video inspection with severity correction
 - Internal parts come from garage strip-down, never from photos
+- Guided journeys tab: health, life and motor, each through auto approval, human approval, rejection and fraud referral
 Run `python3 build.py` to build dist/index.html, `node test.js` for the checks.
