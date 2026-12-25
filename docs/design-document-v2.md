@@ -1,10 +1,10 @@
 # Design document V2 — Unified claims engine on TCG mcube
 
-Dec 23, 2026 · Amitabha Sinha
+Dec 24, 2026 · Amitabha Sinha
 
 ## 1. Summary
 
-The unified claims engine is built as an application on mcube, and its motor own-damage path starts from assets TCG Digital already has. mcube supplies data pipelines, the ontology and knowledge graph, AI and MLOps, GenAI search, agents and low-code screens. mcube Mobility, video inspection and AI Assist supply photo capture, remote inspection, damage detection and a severity-based cost rule. New code is limited to the insurance domain. This document maps all 125 functional requirements in the [FRS](FRS.md) to a component, and to where the [V2 prototype](https://github.com/amitabhasinha/claims-processing-engine/tree/v2) shows it.
+The unified claims engine is built as an application on mcube, and its motor own-damage path starts from assets TCG Digital already has. mcube supplies data pipelines, the ontology and knowledge graph, AI and MLOps, GenAI search, agents and low-code screens. mcube Mobility, video inspection and AI Assist supply photo capture, remote inspection, damage detection and a severity-based cost rule. New code is limited to the insurance domain. This document maps all 130 functional requirements in the [FRS](FRS.md) to a component, and to where the [V2 prototype](https://github.com/amitabhasinha/claims-processing-engine/tree/v2) shows it.
 
 **V2 against V1.** The life, health and shared-core designs are unchanged. The [V1 document](design-document-v1.md) and [V1 prototype](https://github.com/amitabhasinha/claims-processing-engine/tree/v1) stay as they were.
 
@@ -16,6 +16,8 @@ The unified claims engine is built as an application on mcube, and its motor own
 | Survey                       | Licensed surveyor only                    | Live video inspection first; licensed surveyor above the threshold | 7.1        |
 | Internal damage              | Treated as detected by AI                 | Comes from garage strip-down, never from photos                    | 7.1        |
 | Build plan and business case | No accuracy gate, no savings figure       | Accuracy gate in phase 1; savings held outside this copy                         | 11.2, 11.3 |
+| Requirements covered | FRS 1.0: 125 functional requirements | FRS 1.1: 130, adding CMN-40, CMN-41 and MOT-30 to MOT-32 | 4, 7, 11 |
+| Demonstration | Open any claim | Also guided journeys for health, life and motor | 11.4 |
 
 ### 1.1 Key design decisions
 
@@ -57,7 +59,7 @@ Fifteen pre-built mcube capabilities carry most of the engine, and four existing
 | Semantic Harmonization                         | mcube.ontology | One claim model across life, health and motor and across product versions                                                          | CMN-09, CMN-39                                 |
 | Knowledge Graph Contextualization              | mcube.ontology | Link insured, claimants, providers, garages, devices and bank accounts; find duplicates and fraud rings                            | CMN-04, CMN-24, HLT-21, MOT-25                 |
 | Ontology-Driven Reasoning                      | mcube.ontology | Evaluate the policy clause library: cover, limits, waiting periods, exclusions                                                     | CMN-03, CMN-18, LIF-11, HLT-05, MOT-04         |
-| AI Grounding and Explainability                | mcube.ontology | Attach rules fired, model scores and clause citations to every decision                                                            | CMN-20, LIF-12                                 |
+| AI Grounding and Explainability                | mcube.ontology | Attach rules fired, model scores and clause citations to every decision                                                            | CMN-20, CMN-40, LIF-12                                 |
 | Agentic Plane and Agentic Core (A2A, MCP)      | mcube.ai       | Orchestrate the claim lifecycle and task agents (document chaser, invoice reconciler, decision pack) with human approval steps     | CMN-10, CMN-19, CMN-23                         |
 | AI 2.0 Workbench (AutoML, MLOps, multimodal)   | mcube.ai       | Train, deploy and monitor fraud, triage, document-extraction, medical-coding and damage models                                     | CMN-07, CMN-11, CMN-21, CMN-24, HLT-14, MOT-06 |
 | ezeXtend low-code                              | mcube.ai       | Handler workbench, FNOL forms, provider and garage portals, rules administration                                                   | CMN-02, CMN-15, CMN-39, HLT-02                 |
@@ -101,7 +103,7 @@ The briefs also describe checks against Vahan and Sarathi (MOT-05), and links to
 
 ## 4. Shared core design (CMN)
 
-All 39 shared requirements map to an mcube capability. The prototype column names the screen where a reviewer can see each one today.
+All 41 shared requirements map to an mcube capability. The prototype column names the screen where a reviewer can see each one today.
 
 | ID     | Requirement                       | mcube component                                                      | Design approach                                                         | Where in the prototype                      |
 |--------|-----------------------------------|----------------------------------------------------------------------|-------------------------------------------------------------------------|---------------------------------------------|
@@ -144,6 +146,8 @@ All 39 shared requirements map to an mcube capability. The prototype column name
 | CMN-37 | Regulatory returns and dashboards | mcube visualisation; Text-to-Query agents                            | Returns generated from the event store                                  | Command centre                              |
 | CMN-38 | APIs and events                   | Genie microservices; event streaming                                 | REST APIs and an event per milestone                                    | Not yet                                     |
 | CMN-39 | Product configurator              | ezeXtend; Semantic Harmonization                                     | New product journeys by configuration                                   | Rules page                                  |
+| CMN-40 | Committee sign-off for rejections | Agentic Plane human-approval step | One committee step for all three lines; the letter waits for its record | Committee role actions; Rejection journeys |
+| CMN-41 | No automated rejection | Ontology authority matrix; Agentic Plane guardrails | Rules, models and agents hold no reject permission; blocked attempts are logged | Repudiation recommended status |
 
 ## 5. Life module design (LIF)
 
@@ -251,10 +255,13 @@ Motor own damage starts from existing TCG assets: mcube Mobility for capture, li
 | MOT-27 | EV claims                    | Ontology parts catalogue; AI 2.0 Workbench                          | Battery assessment, certified repairers               | Not yet                                          |
 | MOT-28 | Courtesy cars                | Genie service                                                       | Add-on limit tracking                                 | Not yet                                          |
 | MOT-29 | Usage-based data             | Edge Computing; consent model                                       | Driving data where consented                          | Not yet                                          |
+| MOT-30 | Severity-based action | AI Assist; Genie calculator | Severity limit and borderline band (7.1) | Damage assessment card; Rules page |
+| MOT-31 | Inspector correction | Live video inspection; ezeXtend; AI 2.0 Workbench | Original and corrected scores logged; correction kept as a training label | Severity sliders; audit trail |
+| MOT-32 | Hidden damage | ezeXtend garage portal; Agentic Plane assignment | Strip-down estimate always triggers an inspection | Internal parts on the damage assessment card |
 
 ### 7.1 Severity and cost rule
 
-Each damaged part gets a severity from 0 to 1, and that score decides whether it is repainted, repaired or replaced. The rule is the one in the TCG briefs. The borderline band and the inspection route are added here.
+Each damaged part gets a severity from 0 to 1, and that score decides whether it is repainted, repaired or replaced (MOT-30 to MOT-32). The rule is the one in the TCG briefs. The borderline band and the inspection route are added here.
 
 ![damage assessment flow · 4 steps, 4 outcomes](images/design-document-v2/image2.png)
 
@@ -360,7 +367,7 @@ The platform covers most non-functional requirements; the design adds latency bu
 
 1.  Models and agents may approve payment only on the STP path, under thresholds set in the Rules screen.
 
-2.  No model or agent may repudiate a claim; repudiation always goes to the review committee with the clause cited.
+2.  No model or agent may repudiate a claim; repudiation always goes to the review committee with the clause cited (CMN-40, CMN-41).
 
 3.  GenAI output (summaries, letters) is drafted, never sent, without a person’s approval.
 
@@ -370,15 +377,15 @@ For motor photos, a person also decides when confidence is low, severity is bord
 
 ## 11. Prototype coverage, gaps and build plan
 
-The prototype shows 85 of the 125 functional requirements in some form; the other 40 are mostly payments, integrations and back-office flows that a browser prototype cannot exercise. Counts come from the Where in the prototype column of sections 4 to 7.
+The prototype shows 90 of the 130 functional requirements in some form; the other 40 are mostly payments, integrations and back-office flows that a browser prototype cannot exercise. Counts come from the Where in the prototype column of sections 4 to 7.
 
 | Area              | Requirements | Visible in prototype | Not yet |
 |-------------------|--------------|----------------------|---------|
-| Shared core (CMN) | 39           | 31                   | 8       |
+| Shared core (CMN) | 41           | 33                   | 8       |
 | Life (LIF)        | 27           | 17                   | 10      |
 | Health (HLT)      | 30           | 20                   | 10      |
-| Motor (MOT)       | 29           | 17                   | 12      |
-| **Total**         | **125**      | **85**               | **40**  |
+| Motor (MOT)       | 32           | 20                   | 12      |
+| **Total**         | **130**      | **90**               | **40**  |
 
 ### 11.1 What the prototype simulates
 
@@ -389,6 +396,10 @@ The prototype shows 85 of the 125 functional requirements in some form; the othe
 - **Data and state:** all data is synthetic; actions are kept only in the viewer’s browser session.
 
 - **Platform:** the engine runs in the page; on mcube the same rules move to the ontology and Genie services, and the screens to ezeXtend.
+
+**Known gap.** When an SIU investigator confirms fraud, the prototype closes the claim as rejected straight away. The build must send it to the review committee first (CMN-40).
+
+A rejected claim shows its calculated amount as “Assessed, not paid”.
 
 ### 11.2 Phased build
 
@@ -405,6 +416,17 @@ Phases 1 and 2 can run in parallel once phase 0 ends. Effort and team size are n
 ### 11.3 Motor business case
 
 The savings figures and client results are kept out of this public copy.
+
+### 11.4 Guided journeys
+
+The Guided journeys tab walks one claim at a time from first notice to closure, using the real screens and rules. Each line has four routes, and each route uses its own synthetic claim.
+
+| Route | Health | Life | Motor | Decided by | Main requirements shown |
+|---|---|---|---|---|---|
+| Auto approval | Cataract, cashless: ₹32,000 | Death, nine-year-old policy: ₹4,78,500 | Minor front damage: ₹5,800 | Engine | CMN-19, CMN-20, CMN-24 |
+| Human approval | Cover nearly used up: ₹60,000 | Early death, investigated: ₹24,00,000 | Low-confidence photos: ₹32,100 | Medical officer, senior approver, claims handler | CMN-13, HLT-18, LIF-10, MOT-30, MOT-31 |
+| Rejection | Waiting period, clause 3.2 | Non-disclosure, clause 5.1 | Loss before cover, clause III.1 | Claims review committee | CMN-40, CMN-41, LIF-09, LIF-12 |
+| Fraud referral | Unusually long stay | Unrelated nominee, reused certificate | Staged accident | SIU investigator | CMN-24, CMN-25 |
 
 ## 12. Assumptions and open questions
 

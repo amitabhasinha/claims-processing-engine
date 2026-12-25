@@ -739,7 +739,7 @@ function evaluate(c, cfg, all, now) {
       add('assessment', 'MOT-06', 'AI Assist damage assessment', conf >= cfg.aiConf ? 'pass' : 'warn',
         `${seen.length} damaged part${seen.length === 1 ? '' : 's'} segmented from photos${hidden ? `, ${hidden} more found at strip-down` : ''}; lowest confidence ${Math.round(conf * 100)}%${st.surveyDone ? ' (surveyor validated)' : ''}`);
       const cnt = a => pl.filter(x => x.act === a).length, border = st.surveyDone ? [] : pl.filter(x => x.border);
-      add('assessment', 'MOT-06', 'Repair or replace by severity', border.length ? 'warn' : 'pass', `${cnt('Replace')} replace, ${cnt('Repair')} repair, ${cnt('Repaint')} repaint at severity limit ${cfg.sevMax}${border.length ? `. Borderline: ${border.map(x => `${x.p} ${x.sev.toFixed(2)}`).join(', ')}; photos cannot show depth, so a person checks` : ''}`);
+      add('assessment', 'MOT-30', 'Repair or replace by severity', border.length ? 'warn' : 'pass', `${cnt('Replace')} replace, ${cnt('Repair')} repair, ${cnt('Repaint')} repaint at severity limit ${cfg.sevMax}${border.length ? `. Borderline: ${border.map(x => `${x.p} ${x.sev.toFixed(2)}`).join(', ')}; photos cannot show depth, so a person checks` : ''}`);
       const ctl = gross > p.idv * cfg.ctl / 100;
       const survey = (gross > cfg.survey || conf < cfg.aiConf || border.length || hidden) && c.kind !== 'Glass only';
       extra.video = survey && !st.surveyDone && gross <= cfg.survey;
@@ -952,7 +952,7 @@ function actions(c) {
   if (d.code === 'inv') b.push(['inv', 'File investigation report', 'pri']);
   if (d.code === 'survey') b.push(['survey', c.res.extra.video ? 'Complete live video inspection' : 'Complete licensed survey', 'pri']);
   if (d.code === 'siu') { if (r.siu) b.push(['siu-clear', 'Clear: no fraud found', 'pri'], ['siu-confirm', 'Confirm fraud and repudiate', 'bad']); else note = 'Only an SIU investigator can close this referral. Switch role at the top to act.'; }
-  if (d.code === 'reject') { if (r.com) b.push(['uphold', 'Uphold repudiation', 'bad'], ['overturn', 'Overturn and reassess', '']); else note = 'Repudiation needs the claims review committee (LIF-12). Switch role to act.'; }
+  if (d.code === 'reject') { if (r.com) b.push(['uphold', 'Uphold repudiation', 'bad'], ['overturn', 'Overturn and reassess', '']); else note = `Repudiation needs the claims review committee (${c.line === 'life' ? 'LIF-12' : 'CMN-40'}). Switch role to act.`; }
   if (d.code === 'approve' || d.code === 'legal') {
     if (canDecide) b.push(['approve', d.code === 'legal' ? `Authorise settlement of ${fmt(c.res.payable)}` : `Approve and pay ${fmt(c.res.payable)}`, 'pri']);
     else note = `${fmt(c.res.payable)} is above the ${r.n.toLowerCase()}'s authority or needs another role: ${ROLES.find(x => x.k === need).n} (CMN-13).`;
@@ -974,7 +974,7 @@ const partOut = x => `${x.act} · ${fmt(x.cost + x.lab)}`;
 const partWhy = x => `${x.type}${x.src === 'photo' ? ` · ${x.dmgPx.toLocaleString('en-IN')} of ${x.partPx.toLocaleString('en-IN')} px · AI confidence ${Math.round(x.conf * 100)}%` : ''} · ${x.why}${x.dep ? ` · ${x.dep}% depreciation` : ''}`;
 function dmgCard(c) {
   const pl = c.res.extra.parts, open = c.res.decision.code === 'survey', cap = c.cap, lim = S.cfg.sevMax;
-  return `<div class="card" data-k="dmg"><h2>Damage and severity (MOT-06, MOT-08)<span class="mc">AI Assist</span></h2>
+  return `<div class="card" data-k="dmg"><h2>Damage and severity (MOT-06, MOT-08, MOT-30 to MOT-32)<span class="mc">AI Assist</span></h2>
     <div class="dmg">${carSvg(pl)}<div><p>${esc(c.pol.vehicle)}, ${c.pol.age.toFixed(1)} years, IDV ${fmt(c.pol.idv)}${c.garage ? `, at ${esc(c.garage.n)}` : ''}. Blue is the part found, red the share of it that is damaged.</p>${cap ? `<p><b>Guided capture</b>, stamped ${cap.km} km from the reported place</p><div class="shots">${SHOTS.map((s, i) => { const ok = i < cap.shots || c.st.surveyDone; return `<span class="${ok ? '' : 'no'}">${s}${ok ? '' : ': retake'}</span>`; }).join('')}</div>` : ''}</div></div>
     ${open ? '<p style="margin:0 0 8px"><b>Inspection open.</b> Correct a severity if the photos misjudge it; the action and cost follow. Then complete the inspection above.</p>' : ''}
     ${pl.map((x, i) => `<div class="pt"><span><b>${esc(x.p)}</b>${x.sev === null ? '' : ` · severity <b id="sv-${i}">${x.sev.toFixed(2)}</b>`}</span><span id="so-${i}">${partOut(x)}</span>${x.sev === null ? '' : open ? `<input type="range" id="sr-${i}" data-sev="${i}" data-id="${c.id}" min="0.02" max="1" step="0.01" value="${x.sev.toFixed(2)}" aria-label="Severity of ${esc(x.p)}">` : `<span class="bar ${x.sev > lim ? 'hot' : ''}"><i style="width:${Math.round(x.sev * 100)}%"></i>${x.type === 'Dent' ? `<u style="left:${lim * 100}%"></u>` : ''}</span>`}<small id="sw-${i}">${esc(partWhy(x))}</small></div>`).join('')}
@@ -1078,7 +1078,7 @@ function act(a, id) {
   if (a === 'docs') { c.st.docsOk = true; audit(c, 'Missing documents received; clock resumed'); rerun(c); }
   if (a === 'inv') { c.st.invDone = true; audit(c, 'Field investigation report filed'); rerun(c); }
   if (a === 'survey') {
-    const nw = sevDraft(c), ch = nw.filter((y, i) => y !== c.parts[i]).map(y => `${y.p} to ${sevOf(y).toFixed(2)}`);
+    const nw = sevDraft(c), ch = nw.map((y, i) => y !== c.parts[i] && `${y.p} from ${sevOf(c.parts[i]).toFixed(2)} to ${sevOf(y).toFixed(2)}`).filter(Boolean);
     c.parts = nw.map(y => ({ ...y, checked: true })); c.st.surveyDone = true;
     audit(c, `${c.res.extra.video ? 'Live video inspection' : 'Licensed survey'} completed${ch.length ? '; severity corrected: ' + ch.join(', ') : '; AI severities confirmed'}`); rerun(c);
   }
@@ -1176,7 +1176,7 @@ function rRules() {
   rProj();
   const not = 'CMN-05 CMN-16 CMN-21 CMN-23 CMN-29 CMN-32 CMN-34 CMN-38 LIF-02 LIF-03 LIF-08 LIF-17 LIF-19 LIF-20 LIF-23 LIF-24 LIF-25 LIF-26 HLT-03 HLT-08 HLT-10 HLT-12 HLT-19 HLT-22 HLT-24 HLT-25 HLT-29 HLT-30 MOT-02 MOT-03 MOT-14 MOT-15 MOT-16 MOT-22 MOT-23 MOT-24 MOT-26 MOT-27 MOT-28 MOT-29'.split(' ');
   const ids = { has: x => !not.includes(x) };
-  const all = [['CMN', 39], ['LIF', 27], ['HLT', 30], ['MOT', 29]].flatMap(([p, n]) => Array.from({ length: n }, (_, i) => `${p}-${String(i + 1).padStart(2, '0')}`));
+  const all = [['CMN', 41], ['LIF', 27], ['HLT', 30], ['MOT', 32]].flatMap(([p, n]) => Array.from({ length: n }, (_, i) => `${p}-${String(i + 1).padStart(2, '0')}`));
   $('tr-sub').textContent = `${all.filter(x => ids.has(x)).length} of the ${all.length} functional requirements in the FRS are visible here in some form (highlighted), matching the V2 design document.`;
   $('trace').innerHTML = all.map(x => `<span class="${ids.has(x) ? 'on' : ''}">${x}</span>`).join('');
 }

@@ -1,6 +1,6 @@
 # Functional Requirements Specification — Ideal Claims Processing Engine
 
-Dec 18, 2026 · Amitabha Sinha
+Dec 24, 2026 · Amitabha Sinha
 
 ## 1. Introduction
 
@@ -34,6 +34,13 @@ This FRS sets out the functional requirements for one claims engine that handles
 | Priority             | Must: needed for go-live · Should: needed within the first year · Could: differentiator, phased in later |
 | Wording              | “The engine shall…” is implied before every requirement                                                  |
 | Acceptance criterion | The test a reviewer runs to sign the requirement off                                                     |
+
+### 1.4 Version history
+
+| Version | Date | Changes |
+|---|---|---|
+| 1.1 | 24 Dec 2026 | Adds five requirements: CMN-40 and CMN-41 (rejection decisions, all lines) and MOT-30 to MOT-32 (severity, inspector corrections, hidden damage). Total: 130 functional requirements. |
+| 1.0 | 18 Dec 2026 | First version, with 125 functional requirements. The V1 design document maps this version. |
 
 ## 2. Shared engine foundation
 
@@ -87,6 +94,8 @@ Every claim enters through one intake and triage. Clean, low-risk claims take th
 | CMN-21 | Govern models: registry, versions, drift and bias monitoring, champion-challenger tests, capture of human overrides.               |  Should  | Every production model has an owner, a version and a monitoring report.                                              |
 | CMN-22 | Provide GenAI assistants for claim summaries, letter drafts and policy-wording questions, citing source documents.                 |  Should  | Every generated statement links to its source; outbound text needs human approval.                                   |
 | CMN-23 | Run AI agents that chase documents, reconcile invoices and assemble decision packs within set guardrails.                          |  Could   | Each agent action is logged, attributable and reversible.                                                            |
+| CMN-40 | Route every proposed rejection, on any line and including confirmed fraud, to the claims review committee for sign-off. This extends LIF-12 to health and motor. | Must | No rejection letter issues on any line without a committee record. |
+| CMN-41 | Prevent any rule, model or AI agent from rejecting a claim. Each may only recommend rejection, citing the policy clause and the evidence. | Must | Every rejected claim names the person who decided it; an automated attempt to reject is blocked and logged. |
 
 ### 2.5 Fraud and investigation
 
@@ -282,6 +291,9 @@ Claim types covered: own damage (accident, fire, flood, glass), theft, total and
 | MOT-07 | Manage surveyors: assign licensed surveyors by location and the loss-value thresholds regulation sets; run video surveys, spot surveys and reinspections; capture structured survey reports.              |  Must    | Every claim above the threshold carries a licensed surveyor’s report. |
 | MOT-08 | Assess estimates: garage estimate intake, OEM parts prices, garage labour rates, depreciation by part material and vehicle age, and add-on overrides (zero depreciation, consumables, engine protection). |  Must    | Depreciation and add-on effects show per part on the assessment.      |
 | MOT-09 | Fast-track glass-only and minor-damage claims through STP.                                                                                                                                                |  Must    | A clean glass claim is approved without a survey.                     |
+| MOT-30 | Score the severity of each damaged part, and decide repaint, repair or replace from the damage type and a configurable severity limit. Send scores in a borderline band around the limit to a person. | Must | Each part shows its score, limit and action; no borderline part is settled without a person’s check. |
+| MOT-31 | Let the inspector correct an AI severity score during a video or physical inspection, recalculate the action and cost, and keep the correction as training data. | Must | The audit trail shows the part, the original and corrected scores, and the inspector. |
+| MOT-32 | Take damage that photos cannot show, such as to a radiator, airbag, chassis or engine, from the garage’s strip-down estimate, and inspect it before approval. | Must | No internal part is costed from photos alone; each carries a strip-down estimate and an inspection record. |
 
 ### 5.3 Repair and own-damage settlement
 

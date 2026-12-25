@@ -528,7 +528,7 @@ function evaluate(c, cfg, all, now) {
       add('assessment', 'MOT-06', 'AI Assist damage assessment', conf >= cfg.aiConf ? 'pass' : 'warn',
         `${seen.length} damaged part${seen.length === 1 ? '' : 's'} segmented from photos${hidden ? `, ${hidden} more found at strip-down` : ''}; lowest confidence ${Math.round(conf * 100)}%${st.surveyDone ? ' (surveyor validated)' : ''}`);
       const cnt = a => pl.filter(x => x.act === a).length, border = st.surveyDone ? [] : pl.filter(x => x.border);
-      add('assessment', 'MOT-06', 'Repair or replace by severity', border.length ? 'warn' : 'pass', `${cnt('Replace')} replace, ${cnt('Repair')} repair, ${cnt('Repaint')} repaint at severity limit ${cfg.sevMax}${border.length ? `. Borderline: ${border.map(x => `${x.p} ${x.sev.toFixed(2)}`).join(', ')}; photos cannot show depth, so a person checks` : ''}`);
+      add('assessment', 'MOT-30', 'Repair or replace by severity', border.length ? 'warn' : 'pass', `${cnt('Replace')} replace, ${cnt('Repair')} repair, ${cnt('Repaint')} repaint at severity limit ${cfg.sevMax}${border.length ? `. Borderline: ${border.map(x => `${x.p} ${x.sev.toFixed(2)}`).join(', ')}; photos cannot show depth, so a person checks` : ''}`);
       const ctl = gross > p.idv * cfg.ctl / 100;
       const survey = (gross > cfg.survey || conf < cfg.aiConf || border.length || hidden) && c.kind !== 'Glass only';
       extra.video = survey && !st.surveyDone && gross <= cfg.survey;
